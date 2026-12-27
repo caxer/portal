@@ -1,7 +1,7 @@
 // 沿用小老師的專屬連結：讀這台裝置記住的小老師金鑰，解開小老師的 key.json 拿到 Claude API key。
 // key 只放在記憶體，這裡不存任何明文。
-import './link-key.js?v=282710bc7cbf1f02';
-import { moveData } from './moved-data.js?v=282710bc7cbf1f02';
+import './link-key.js?v=d150de14f88b3b2c';
+import { moveData } from './moved-data.js?v=d150de14f88b3b2c';
 
 const TEACHER = new URL('./teacher/', location.href);
 const CONTEXT = 'teacher/user/v3'; // 和 teacher/public/js/config.js 的 USER_CONTEXT 一致
