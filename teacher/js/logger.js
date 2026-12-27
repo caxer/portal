@@ -1,7 +1,8 @@
 // 使用紀錄：每次登入、列題、解題，把手機型號、送出的照片與 Claude 的回覆
 // 本機保存到 local/logs；雲端用管理員公鑰加密寫進私人 repo（不含照片）。紀錄失敗不影響解題。
 import { sealForAdmin } from './logbox.js';
-import { blobToBase64, isLocalSession, currentSecrets } from './ai.js';
+import { blobToBase64, isLocalSession } from './ai.js';
+import { secrets as unlocked } from './unlock.js';
 import { logOutbox } from './log-outbox.js';
 
 const DEVICE_KEY = 'scan-solver.device';
@@ -53,6 +54,10 @@ const utf8b64 = text => {
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
+// 管理員公鑰（npm run setup 產生，不是祕密）；讀不到就等下次補送
+let publicKey;
+const adminKey = () => publicKey ??= fetch('admin-key.json').then(res => { if (!res.ok) throw new Error(`讀不到管理員公鑰（${res.status}）`); return res.json(); })
+  .catch(error => { publicKey = undefined; throw error; });
 
 let queue = Promise.resolve();
 const staged = new Set(), sending = new Map(), active = new Set();
@@ -87,7 +92,9 @@ async function saveLocal(item) {
 }
 async function saveRemote(item, secrets) {
   if (!item.remote) return true;
-  if (remoteRefused || !secrets?.github?.token || secrets.github.repo !== item.repo) return false;
+  // 沒寫 repo 的待送項目就送到現在這個；換過 repo 的不送。
+  const github = secrets?.github;
+  if (remoteRefused || !github?.token || (item.repo && item.repo !== github.repo)) return false;
   const key = `remote:${item.id}`;
   if (sending.has(key)) return sending.get(key);
   const send = async () => {
@@ -96,10 +103,10 @@ async function saveRemote(item, secrets) {
       const current = await logOutbox.get(item.id);
       if (!current?.remote) { item.remote = false; return true; }
       Object.assign(item, current);
-      const sealed = item.sealed || await sealForAdmin(item.publicKey, await materialize(item, { photo: false }));
+      const sealed = item.sealed || await sealForAdmin(item.publicKey || await adminKey(), await materialize(item, { photo: false }));
       if (!item.sealed) { await logOutbox.patch(item.id, { sealed }); item.sealed = sealed; }
-      const url = `https://api.github.com/repos/${item.repo}/contents/${item.path}`;
-      const headers = { authorization: `Bearer ${secrets.github.token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': 'application/json' };
+      const url = `https://api.github.com/repos/${github.repo}/contents/${item.path}`;
+      const headers = { authorization: `Bearer ${github.token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': 'application/json' };
       const body = JSON.stringify({ message: `log ${item.record.kind} ${deviceId}`, content: utf8b64(JSON.stringify(sealed)) });
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
@@ -127,7 +134,7 @@ async function saveRemote(item, secrets) {
 }
 
 // 到下一頁或恢復連線後補送；本機寫入不被雲端佇列阻塞。超過 KEEP_DAYS 天還送不出去的就丟掉。
-export async function resumeLogEvents({ local = isLocalSession(), secrets = currentSecrets(), waitForRemote = false } = {}) {
+export async function resumeLogEvents({ local = isLocalSession(), secrets = unlocked(), waitForRemote = false } = {}) {
   try {
     await flushLogWrites();
     const pending = (await logOutbox.list()).filter(item => !active.has(item.id)).sort((a, b) => a.record.time.localeCompare(b.record.time));
@@ -143,13 +150,14 @@ export async function resumeLogEvents({ local = isLocalSession(), secrets = curr
 addEventListener('online', () => { void resumeLogEvents(); });
 
 // entry：{ kind, photo?（Blob）, ...其他欄位 }；不收集位置
-export function logEvent(secrets, entry) {
-  const local = isLocalSession(), remote = Boolean(secrets?.github?.token && secrets?.adminPublicKey);
+export function logEvent(entry) {
+  // 還沒解鎖，或連結沒有寫紀錄的權限（原本紫微的連結）：手機上不留紀錄，照常使用。
+  const local = isLocalSession(), secrets = unlocked(), remote = Boolean(secrets?.github?.token);
   if (!local && !remote) return Promise.resolve(false);
   const now = new Date(), id = entry.eventId || crypto.randomUUID(), t = parts(now);
   const { photo, ...rest } = entry;
   // 照片只給本機紀錄（雲端紀錄不帶照片），手機上不存進待送區。
-  const item = { id, local, remote, repo: secrets?.github?.repo, publicKey: secrets?.adminPublicKey, photo: local ? photo : undefined,
+  const item = { id, local, remote, repo: secrets?.github?.repo, photo: local ? photo : undefined,
     path: `logs/${t.year}-${t.month}-${t.day}/${t.hour}${t.minute}${t.second}-${entry.kind}-${id.replaceAll('-', '').slice(0, 8)}.json`,
     record: { time: now.toISOString(), ...rest, eventId: id, device: device || basicDevice() } };
   const ready = logOutbox.put(item);

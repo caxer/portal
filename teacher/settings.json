@@ -1,8 +1,8 @@
 {
-  "model": "haiku",
-  "effort": "medium",
+  "model": "opus",
+  "effort": "high",
   "method": "依課本方法",
-  "mode": "hints",
+  "mode": "lesson",
   "voice": {
     "enabled": true,
     "chinese": "",

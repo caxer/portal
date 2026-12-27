@@ -1,7 +1,7 @@
 import { library } from './library.js';
 import { normalizeProfile } from './study.js';
 import { currentSettings } from './settings.js';
-import { runTask, currentSecrets } from './ai.js';
+import { runTask } from './ai.js';
 import { logEvent } from './logger.js';
 import { renderRich } from './rich.js';
 
@@ -11,20 +11,20 @@ const el = (tag, text) => { const n = document.createElement(tag); if (text !== 
 export function initStudyUI(bridge) {
   const host = document.createElement('div');
   host.innerHTML = `
-  <dialog class="study-dialog" id="study-library"><form method="dialog" class="study-heading"><h2 title="回顧學過的文章、單字、題目與測驗結果，可重播、收藏或複習錯題。成功且完整的講解會自動保存在這個瀏覽器；清除網站資料會刪除這些紀錄。">複習</h2><button class="btn">關閉</button></form>
+  <dialog class="study-dialog" id="study-library"><form method="dialog" class="study-heading"><h2 title="回顧學過的文章、單字、題目與測驗結果，可重播、收藏或複習錯題。成功且完整的講解會自動保存在這個瀏覽器；清除網站資料會刪除這些紀錄。">複習</h2><button class="ui-btn">關閉</button></form>
     <div class="study-filters"><input id="library-search" type="search" placeholder="搜尋文章、單字、題目或科目" aria-label="搜尋複習內容"><select id="library-filter" aria-label="複習篩選"><option value="all">全部</option><option value="favorite">收藏</option><option value="review">待複習</option></select></div>
     <p id="library-status" role="status"></p><div id="library-list"></div></dialog>
-  <dialog class="study-dialog" id="study-tools"><form method="dialog" class="study-heading"><h2>學習工具</h2><button class="btn">關閉</button></form>
-    <p id="tools-title"></p><div class="study-actions"><button class="btn" id="tool-favorite" aria-pressed="false">收藏</button><button class="btn" id="tool-review" aria-pressed="false">標記</button><button class="btn" id="tool-hints">提示</button><button class="btn" id="tool-practice">出題</button></div>
-    <form id="correction-form"><label>補充或修正學習內容<textarea id="problem-correction" maxlength="2000" placeholder="例如：圖上的長度是 18 公分，不是 13 公分；只解 (2) 小題。" required></textarea></label><button class="btn primary">依修正重新講解</button></form><p id="tools-status" role="status"></p></dialog>
-  <dialog class="study-dialog" id="study-hints"><form method="dialog" class="study-heading"><h2>逐步提示</h2><button class="btn">關閉</button></form>
+  <dialog class="study-dialog" id="study-tools"><form method="dialog" class="study-heading"><h2>學習工具</h2><button class="ui-btn">關閉</button></form>
+    <p id="tools-title"></p><div class="study-actions"><button class="ui-btn" id="tool-favorite" aria-pressed="false">收藏</button><button class="ui-btn" id="tool-review" aria-pressed="false">標記</button><button class="ui-btn" id="tool-hints">提示</button><button class="ui-btn" id="tool-practice">出題</button></div>
+    <form id="correction-form"><label>補充或修正學習內容<textarea id="problem-correction" maxlength="2000" placeholder="例如：圖上的長度是 18 公分，不是 13 公分；只解 (2) 小題。" required></textarea></label><button class="ui-btn ui-main">依修正重新講解</button></form><p id="tools-status" role="status"></p></dialog>
+  <dialog class="study-dialog" id="study-hints"><form method="dialog" class="study-heading"><h2>逐步提示</h2><button class="ui-btn">關閉</button></form>
     <div id="hints-problem"></div><p id="hints-progress"></p><div id="hints-question"></div><p id="hints-clue" hidden></p>
-    <form id="hints-form"><label>你的答案<input id="hints-answer" maxlength="1500" autocomplete="off" required></label><button class="btn primary" id="hints-check">檢查答案</button></form>
-    <p id="hints-feedback" role="status"></p><div class="study-actions"><button class="btn" id="hints-clue-button">給我一點提示</button><button class="btn" id="hints-next" disabled>下一關</button><button class="btn" id="hints-reveal">看完整講解</button><button class="btn" id="hints-retry" hidden>重新取得提示</button></div></dialog>
-  <dialog class="study-dialog" id="study-practice"><form method="dialog" class="study-heading"><h2 title="依目前學習內容出一道練習題，先作答，再看提示與解析。">出題練習</h2><button class="btn">關閉</button></form>
+    <form id="hints-form"><label>你的答案<input id="hints-answer" maxlength="1500" autocomplete="off" required></label><button class="ui-btn ui-main" id="hints-check">檢查答案</button></form>
+    <p id="hints-feedback" role="status"></p><div class="study-actions"><button class="ui-btn" id="hints-clue-button">給我一點提示</button><button class="ui-btn" id="hints-next" disabled>下一關</button><button class="ui-btn" id="hints-reveal">看完整講解</button><button class="ui-btn" id="hints-retry" hidden>重新取得提示</button></div></dialog>
+  <dialog class="study-dialog" id="study-practice"><form method="dialog" class="study-heading"><h2 title="依目前學習內容出一道練習題，先作答，再看提示與解析。">出題練習</h2><button class="ui-btn">關閉</button></form>
     <div id="practice-problem"></div><div id="practice-hint" hidden></div>
-    <form id="practice-form"><label>你的答案<textarea id="practice-answer" maxlength="1500" required></textarea></label><button class="btn primary" id="practice-check">提交答案</button></form>
-    <p id="practice-feedback" role="status"></p><div class="study-actions"><button class="btn" id="practice-clue">提示</button><button class="btn" id="practice-reveal">揭曉答案與解析</button><button class="btn" id="practice-new">再出一題</button></div><div id="practice-solution" hidden></div></dialog>
+    <form id="practice-form"><label>你的答案<textarea id="practice-answer" maxlength="1500" required></textarea></label><button class="ui-btn ui-main" id="practice-check">提交答案</button></form>
+    <p id="practice-feedback" role="status"></p><div class="study-actions"><button class="ui-btn" id="practice-clue">提示</button><button class="ui-btn" id="practice-reveal">揭曉答案與解析</button><button class="ui-btn" id="practice-new">再出一題</button></div><div id="practice-solution" hidden></div></dialog>
   <p class="study-notice" id="study-notice" role="status" hidden></p>`;
   document.body.append(host);
   const $ = id => document.getElementById(id);
@@ -48,7 +48,6 @@ export function initStudyUI(bridge) {
     $(status).textContent = 'Claude 正在準備…';
     try {
       const r = await runTask({ task, context, model: bridge.model(), profile: studyProfile(), signal: ac.signal,
-        onLogin: bridge.login,
         log: { kind: task, photoId: owner?.source?.photoId, title: owner?.lesson?.title, question: context.studentAnswer, problem: context.problem } });
       if (!r || ac.signal.aborted || !$(dialog).open) return null;
       $(status).textContent = '';
@@ -84,7 +83,7 @@ export function initStudyUI(bridge) {
         info.append(el('h3', r.lesson.title), el('p', `${r.lesson.subject || ''} · ${new Date(r.created).toLocaleString('zh-TW')}${r.favorite ? ' · 已收藏' : ''}${r.review ? ' · 待複習' : ''}`), el('p', r.lesson.problem));
         card.append(info);
         const actions = el('div'); actions.className = 'study-actions';
-        const button = (label, fn) => { const b = el('button', label); b.className = 'btn'; b.onclick = () => Promise.resolve().then(fn).catch(e => { $('library-status').textContent = e.message; }); actions.append(b); };
+        const button = (label, fn) => { const b = el('button', label); b.className = 'ui-btn'; b.onclick = () => Promise.resolve().then(fn).catch(e => { $('library-status').textContent = e.message; }); actions.append(b); };
         button('重播講解', async () => { await bridge.restore(r); $('study-library').close(); notice('已載入題庫講解，重播不使用 API。'); });
         button(r.favorite ? '取消收藏' : '收藏', async () => { await library.update(r.id, { favorite: !r.favorite }); if (bridge.current()?.id === r.id) bridge.current().favorite = !r.favorite; renderLibrary(); });
         button(r.review ? '已複習' : '待複習', async () => { await library.update(r.id, { review: !r.review }); if (bridge.current()?.id === r.id) bridge.current().review = !r.review; renderLibrary(); });
@@ -168,7 +167,7 @@ export function initStudyUI(bridge) {
     const s = hintSession, owner = s?.owner; if (!owner) return;
     // 後台依裝置統計「還沒想完就看答案」的次數
     const total = s.checkpoints?.length || 0, finished = total > 0 && s.index === total - 1 && s.passed;
-    logEvent(currentSecrets(), { kind: 'reveal', photoId: owner.source?.photoId, title: owner.lesson.title, problem: owner.lesson.problem,
+    logEvent({ kind: 'reveal', photoId: owner.source?.photoId, title: owner.lesson.title, problem: owner.lesson.problem,
       stage: total ? `${s.index + (s.passed ? 1 : 0)}/${total}` : '', gaveUp: !finished });
     $('study-hints').close(); await bridge.reveal(owner);
   };

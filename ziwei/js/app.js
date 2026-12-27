@@ -1,25 +1,21 @@
-// 全家紫微合盤：專屬連結解開 Claude API key → 讀這台裝置的家人資料 → 程式排盤、算盤面依據 → 請 Claude 寫相處之道。
+// 全家紫微合盤：讀這台裝置的家人資料 → 程式排盤、算盤面依據 → 請 Claude 寫相處之道（要先用專屬連結解鎖一次，其他都不用）。
 // 畫面上的文字全部用 textContent／DOM 產生，不把家人資料或 Claude 的回覆當 HTML。
-import './link-key.js?v=fe71fab28c2e6dd8';
-import './open-guide.js?v=fe71fab28c2e6dd8';
-import { moveHere } from './moved-data.js?v=fe71fab28c2e6dd8';
-import { initLoginScreen } from './login-screen.js?v=fe71fab28c2e6dd8';
-import { buildOutput } from './ziwei-engine.js?v=fe71fab28c2e6dd8';
-import { familyFacts, hourSketch, hourLinks, palaceWord, solarOf, monthKeyOn, RELATIONS, BRANCHES, UNKNOWN_HOUR, SPAN, MONTH_YEARS, MONTH_NAMES, knowsHour } from './relations.js?v=fe71fab28c2e6dd8';
-import { newMember, problem, memberChart, encodeFamily, decodeFamily, keepIds, shareLink, SHARE_PARAM, EXTERNAL_PARAM, factsHash, partHashes, partFits, plainWarning, clockNote, hourSlot, hourRange, BRANCH_RANGES, LATE_ZI, LATE_ZI_RANGE, MAX_MEMBERS, MIN_DATE } from './family.js?v=fe71fab28c2e6dd8';
-import { clockFast, correctedTime } from './clock.js?v=fe71fab28c2e6dd8';
-import * as storage from './storage.js?v=fe71fab28c2e6dd8';
-import { analyze, updatesSince, VERSION } from './ai.js?v=fe71fab28c2e6dd8';
-import { skyPlan, SKY_COLORS } from './sky.js?v=fe71fab28c2e6dd8';
+import './link-key.js?v=8d7b8e52d66b9a22';
+import './open-guide.js?v=8d7b8e52d66b9a22';
+import { state as access, unlock, knownKeys, lockNotice } from './unlock.js?v=8d7b8e52d66b9a22';
+import { moveHere } from './moved-data.js?v=8d7b8e52d66b9a22';
+import { buildOutput } from './ziwei-engine.js?v=8d7b8e52d66b9a22';
+import { familyFacts, hourSketch, hourLinks, palaceWord, solarOf, monthKeyOn, RELATIONS, BRANCHES, UNKNOWN_HOUR, SPAN, MONTH_YEARS, MONTH_NAMES, knowsHour } from './relations.js?v=8d7b8e52d66b9a22';
+import { newMember, problem, memberChart, encodeFamily, decodeFamily, keepIds, shareLink, SHARE_PARAM, EXTERNAL_PARAM, factsHash, partHashes, partFits, plainWarning, clockNote, hourSlot, hourRange, BRANCH_RANGES, LATE_ZI, LATE_ZI_RANGE, MAX_MEMBERS, MIN_DATE } from './family.js?v=8d7b8e52d66b9a22';
+import { clockFast, correctedTime } from './clock.js?v=8d7b8e52d66b9a22';
+import * as storage from './storage.js?v=8d7b8e52d66b9a22';
+import { analyze, updatesSince, VERSION } from './ai.js?v=8d7b8e52d66b9a22';
+import { skyPlan, SKY_COLORS } from './sky.js?v=8d7b8e52d66b9a22';
 
-const KEY_CONTEXT = 'ziwei/key/v1';
 const $ = selector => document.querySelector(selector);
-// 本機測試（serve.mjs --fixture）才會帶 ?fake-ai，改連本機假的 Claude；正式網站一律連 api.anthropic.com。
-const FAKE_AI = ['localhost', '127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).has('fake-ai')
-  ? location.origin + '/fake-anthropic' : undefined;
 
 const state = {
-  key: null, apiKey: '', data: { ...storage.EMPTY }, lost: false,
+  ready: false, data: { ...storage.EMPTY }, lost: '', // lost：以前的資料打不開（locked 金鑰不對、broken 內容讀不懂）
   today: '', year: 0, month: '', charts: {}, facts: null, hash: '', parts: {}, then: {}, who: '',
   tab: 'family', pick: null, // pick：從分析紀錄選的那一份（at）；null 表示看最新的
   yearPick: 0, // 流年分頁選的那一年
@@ -103,12 +99,12 @@ async function refresh() {
 
 /** App 開著過了一天（例如過夜跨過農曆初一）：回到畫面時重算今天、流年、流月。分析中不重算（下次回到畫面再看）。 */
 function newDay() {
-  if (state.key && !state.running && state.today && localDate() !== state.today) refreshShown();
+  if (state.ready && !state.running && state.today && localDate() !== state.today) refreshShown();
 }
 
 /**
  * 重排並畫出畫面。畫面出錯時（例如讀到缺欄位的資料）照樣留在主畫面，錯誤寫在分析按鈕上方、也交給瀏覽器的錯誤紀錄，
- * 不會被當成登入失敗。
+ * 不會整頁空白。
  */
 async function refreshShown() {
   try { await refresh(); }
@@ -210,11 +206,14 @@ function render() {
 function renderHero(analysis) {
   const facts = state.facts, sum = analysis?.value.summary;
   $('#headline').textContent = sum?.headline || '全家紫微合盤';
-  $('#kicker').hidden = !sum?.headline;
+  // 還沒有一句話重點時，標題列已經寫了網站名稱，不再寫一次
+  $('#kicker').hidden = $('#headline').hidden = !sum?.headline;
   const summary = $('#summary');
   if (!facts) {
-    fill(summary, h('p', { class: 'intro' }, state.lost
-      ? '這台裝置之前的家人資料是用另一條專屬連結存的，打不開了。請重新輸入，或請家人傳分享連結來。'
+    fill(summary, h('p', { class: 'intro' }, state.lost === 'broken'
+      ? '這台裝置的家人資料讀不出來。請重新輸入，或請家人傳分享連結來。原本的還留著，沒有刪。'
+      : state.lost
+      ? '這台裝置以前的家人資料是用專屬連結加密的，現在打不開。用以前那條專屬連結開一次就會找回來；沒有的話請重新輸入，或請家人傳分享連結來。舊資料還留著，沒有刪。'
       : '輸入全家人的生日與時辰，就能看到每個人的個性、這幾年的重點，和家人之間怎麼相處。'));
   } else if (!analysis) {
     fill(summary, h('p', { class: 'intro' }, '命盤排好了。請 Claude 寫成白話：每個人的個性和這幾年的重點、家人怎麼相處、每年每月要留意的事。'));
@@ -236,7 +235,7 @@ function renderAsk(analysis) {
   const note = $('#ask-note'), button = $('#analyze'), stop = $('#stop');
   const has = state.data.members.length > 0;
   stop.hidden = !state.running;
-  button.disabled = Boolean(state.running);
+  button.disabled = Boolean(state.running) || (has && !access.ok); // 還沒解鎖：原因寫在標題列下面
   note.classList.toggle('err', state.error);
   if (!has) {
     button.textContent = '輸入家人';
@@ -598,7 +597,7 @@ function renderMade(analysis) {
   select.replaceChildren(...list.map(a => h('option', { value: a.at, selected: a.at === analysis.at },
     `${when(a.at)}${a.hash !== state.hash ? '（舊資料）' : updatesSince(a.version).length ? '（舊版）' : ''}`)));
   $('#made').replaceChildren(`${modelInfo(analysis.model)?.[0] || analysis.model || 'Claude'} 撰寫${list.length < 2 ? `於 ${when(analysis.at)}` : ''}${costOf(analysis)}。`,
-    analysis.stale || analysis.outdated || state.running ? '' : h('button', { type: 'button', class: 'linkish', onclick: () => runAnalysis() }, '重新分析'));
+    analysis.stale || analysis.outdated || state.running || !access.ok ? '' : h('button', { type: 'button', class: 'linkish', onclick: () => runAnalysis() }, '重新分析'));
 }
 
 /* ---------- Claude 分析 ---------- */
@@ -619,14 +618,16 @@ async function keepAwake() {
 
 /** 同一支手機開著兩個畫面（Android 的主畫面 App 和瀏覽器、兩個分頁）：另一邊存了家人或分析，這邊跟著讀新的，之後存檔才不會蓋掉。 */
 window.addEventListener('storage', async event => {
-  if (event.key !== storage.name() || !state.key || state.running) return;
-  const { data, lost } = await storage.load(state.key);
-  if (!lost) { state.data = data; await refreshShown(); }
+  if (event.key !== storage.name() || !state.ready || state.running) return;
+  let data = null;
+  try { data = storage.load(); } catch { /* 讀不懂就維持原樣 */ }
+  if (data) { state.data = data; await refreshShown(); }
 });
 
 async function runAnalysis() {
   if (state.running) return;
   if (!state.data.members.length) { openEditor(); return; }
+  if (!access.ok) return;
   const controller = new AbortController();
   const started = Date.now();
   let chars = 0;
@@ -642,14 +643,15 @@ async function runAnalysis() {
   renderMade(currentAnalysis());
   const hash = state.hash, parts = state.parts, facts = state.facts;
   try {
-    const result = await analyze({ apiKey: state.apiKey, baseURL: FAKE_AI, facts, today: state.today, fromMonth: state.month, signal: controller.signal, onProgress: n => { chars = n; } });
+    const result = await analyze({ facts, today: state.today, fromMonth: state.month, signal: controller.signal, onProgress: n => { chars = n; } });
     if (!result) { state.note = '已停止，這次沒有存。'; return; }
-    const other = await storage.load(state.key); // 分析這幾分鐘裡另一個畫面存的也留著
-    if (!other.lost) state.data.analyses = [...state.data.analyses, ...other.data.analyses.filter(a => !state.data.analyses.some(b => b.at === a.at))];
+    let other = null; // 分析這幾分鐘裡另一個畫面存的也留著
+    try { other = storage.load(); } catch { /* 讀不懂就只存這邊的 */ }
+    if (other) state.data.analyses = [...state.data.analyses, ...other.analyses.filter(a => !state.data.analyses.some(b => b.at === a.at))];
     state.data.analyses = storage.keepAnalyses([{ hash, parts, value: result.value, ...(result.missing.length ? { missing: result.missing.length } : {}), model: result.model, usage: result.usage, version: VERSION, at: new Date().toISOString() }, ...state.data.analyses]);
     state.pick = null;
     state.note = result.cut ? `${result.cut.code === 'network' && run.away ? AWAY : result.cut.message.replace('，請再試一次。', '')}：寫好的留著，少了 ${result.missing.length} 段。` : '';
-    if (!await storage.save(state.key, state.data)) { state.note = '這個瀏覽器不讓網站存資料：分析結果關掉就不見了。'; state.error = true; }
+    if (!storage.save(state.data)) { state.note = '這個瀏覽器不讓網站存資料：分析結果關掉就不見了。'; state.error = true; }
   } catch (error) {
     state.note = error.code === 'network' && run.away ? `${AWAY}：請留在這個畫面再試一次。` : error.message || String(error);
     state.error = true;
@@ -760,12 +762,12 @@ function nextRelation() {
 /** 換上新的家人資料：重排、存到這台裝置。 */
 async function saveMembers(members) {
   state.data = { ...state.data, members };
-  state.lost = false;
+  state.lost = '';
   state.pick = null;
   state.note = '';
   state.error = false;
   await refreshShown();
-  if (!await storage.save(state.key, state.data)) { state.note = '這個瀏覽器不讓網站存資料：家人資料關掉就不見了。'; state.error = true; renderAsk(currentAnalysis()); }
+  if (!storage.save(state.data)) { state.note = '這個瀏覽器不讓網站存資料：家人資料關掉就不見了。'; state.error = true; renderAsk(currentAnalysis()); }
 }
 
 async function saveEditor() {
@@ -810,32 +812,36 @@ function bindEditor() {
 
 /* ---------- 開啟 ---------- */
 
-// 分享連結 #f=<家人代碼>：一開啟就從網址拿掉（重新整理或再分享都不會帶著），先記在這台裝置，登入後載入。
-// 記在 localStorage 而不是分頁：家人還沒登入時，常是回 LINE 點自己的專屬連結，那會開在另一個分頁。只留一天。
+// 分享連結 #f=<家人代碼>：一開啟就從網址拿掉（重新整理或再分享都不會帶著），讀完這台裝置的資料再載入。
+// 記在 localStorage：中間重新整理也還在，只留一天；不讓存時這次開著仍載入。
 const SHARED = 'ziwei:shared', SHARED_DAYS = 1;
+let shared = '';
 
 function takeShared() {
   const params = new URLSearchParams(location.hash.slice(1));
   const code = params.get(SHARE_PARAM);
   if (!code) return;
+  shared = code;
   params.delete(SHARE_PARAM);
   const rest = params.toString();
   try { history.replaceState(history.state, '', location.pathname + location.search + (rest ? '#' + rest : '')); } catch { location.hash = rest; }
-  try { localStorage.setItem(SHARED, JSON.stringify({ code, at: Date.now() })); } catch { /* 不能存就只在已登入時用得到 */ }
+  try { localStorage.setItem(SHARED, JSON.stringify({ code, at: Date.now() })); } catch { /* 不能存：用記憶體裡的 */ }
 }
 
-/** 還在等登入的分享代碼（過期的順便清掉）；take 為 true 時拿出來就刪。 */
-function pendingShared(take) {
+/** 拿出還沒載入的分享代碼（拿了就刪）；過期的不算。 */
+function pendingShared() {
+  const now = shared;
+  shared = '';
   try {
     const saved = JSON.parse(localStorage.getItem(SHARED) || 'null');
-    if (take || saved && !(Date.now() - saved.at < SHARED_DAYS * 864e5)) localStorage.removeItem(SHARED);
-    return saved && Date.now() - saved.at < SHARED_DAYS * 864e5 && typeof saved.code === 'string' ? saved.code : '';
-  } catch { return ''; }
+    localStorage.removeItem(SHARED);
+    return saved && Date.now() - saved.at < SHARED_DAYS * 864e5 && typeof saved.code === 'string' ? saved.code : now;
+  } catch { return now; }
 }
 
-/** 登入後載入分享來的家人：和這台裝置的一樣就不動；這台已有別的家人時先問，免得蓋掉。 */
+/** 載入分享來的家人：和這台裝置的一樣就不動；這台已有別的家人時先問，免得蓋掉。 */
 async function loadShared() {
-  const code = pendingShared(true);
+  const code = pendingShared();
   if (!code) return;
   let members;
   try {
@@ -855,76 +861,48 @@ async function loadShared() {
   if (!state.error) { state.note = `已載入分享的 ${members.length} 位家人。`; renderAsk(currentAnalysis()); }
 }
 
-const login = initLoginScreen($('#lock'), { onKey: async key => { if (await unlock(key, true)) { await loadShared(); firstRun(); } } });
-let unlocking = false;
-
-// 還沒有家人時直接開編輯視窗；但手機第一次登入會先出現「加到主畫面」提示，這時不開，免得蓋住提示
-// （iPhone 的主畫面和 Safari 分開存資料，要先加到主畫面、從那裡開再輸入）。按「輸入家人」照樣能開。
+// 還沒有家人時直接開編輯視窗；但手機第一次開啟會先出現「加到主畫面」提示，這時不開，免得蓋住提示
+// （iPhone 的主畫面和 Safari 分開存資料，要先加到主畫面、從那裡開再輸入）；以前的資料打不開時也不開，先讓人看到怎麼找回來。
 function firstRun() {
-  if (!state.data.members.length && !document.getElementById('og-bar')) openEditor();
+  if (!state.data.members.length && !state.lost && !editor().open && !document.getElementById('og-bar')) openEditor();
 }
 
-function showLock(message) {
-  $('#app').hidden = true;
-  const code = pendingShared(false), note = $('#lock [data-share-note]');
-  let count = 0;
-  try { count = code ? decodeFamily(code).length : 0; } catch { /* 壞掉的代碼登入後才報錯 */ }
-  note.textContent = code ? `收到分享的${count ? ` ${count} 位` : ''}家人，登入後自動載入。` : '';
-  note.hidden = !code;
-  login.render({ visible: true, message });
-}
-
-// 只有 404 是還沒設定（不能反過來把沒見過的狀態碼當成沒設定：那句說明會叫人重跑 setup，所有連結就得重發）。
-// 連不到網站（離線、GitHub Pages 暫時 5xx、429 等）不是設定問題：記下這次開的金鑰，網路恢復、回到畫面或從快取回來時自動再開一次。
-// 用同一把而不是再讀 LinkKey.current()：第一次點連結就離線時，金鑰已從網址拿掉、也還沒記住（記住的金鑰就是同一把）。
-const offline = () => Object.assign(new Error('連不到網站，網路恢復後會自動再試。'), { code: 'offline' });
-let retry = null;
-
-/** 用金鑰解開 key.json、讀出這台裝置的資料；成功回傳 true。 */
-async function unlock(key, fresh) {
-  if (unlocking) return false;
-  unlocking = true;
-  login.render({ busy: true, message: '' });
-  try {
-    const res = await fetch('key.json', { cache: 'no-store' }).catch(() => { throw offline(); });
-    if (res.status === 404) throw new Error('這個網站還沒設定好（找不到 key.json）。');
-    if (!res.ok) throw offline();
-    const box = await res.json().catch(error => { if (error instanceof SyntaxError) return null; throw offline(); });
-    if (box?.v !== 1 || !Array.isArray(box.slots)) throw new Error('key.json 格式不對，請管理者重新執行 npm run setup 後發布。');
-    const secret = JSON.parse(await LinkKey.openAny(key, box.slots, KEY_CONTEXT));
-    if (typeof secret?.apiKey !== 'string') throw new Error('key.json 格式不對，請管理者重新執行 npm run setup 後發布。');
-    const remembered = !fresh || await LinkKey.save(key);
-    state.key = key;
-    state.apiKey = secret.apiKey;
-    const stored = await storage.load(key);
-    state.data = stored.data;
-    state.lost = stored.lost;
-    if (!remembered) state.note = '這個瀏覽器無法記住登入，下次仍要用專屬連結開啟。';
-    login.render({ visible: false });
-    $('#app').hidden = false;
-    retry = null;
-  } catch (error) {
-    if (error.code === 'revoked' && !fresh) await LinkKey.forget();
-    retry = error.code === 'offline' ? { key, fresh } : null;
-    showLock(error.message || '無法開啟');
-    return false;
-  } finally {
-    unlocking = false;
-    login.render({ busy: false });
+/**
+ * 讀出這台裝置的資料；以前加密的解開後另存一份，存好才算搬完，舊的一律留著。fromLink 是這次網址帶來的金鑰（沒有就空字串）。
+ * 搬好就不再看舊的；還沒打開過就每次再試，問過不要的只在又用專屬連結開啟時再問。現在已有別的家人就先問，不直接蓋掉。
+ */
+async function openData(fromLink = '') {
+  let data = null, broken = false;
+  try { data = storage.load(); } catch { broken = true; }
+  if (data) state.data = data;
+  const before = storage.oldState();
+  if (data && (before === 'moved' || !fromLink && before !== 'waiting')) return;
+  const old = await storage.openOld([...fromLink ? [fromLink] : [], ...await knownKeys()]);
+  if (old) storage.setOldState(old.data ? '' : 'waiting');
+  const mine = state.data.members, theirs = old?.data?.members || [];
+  if (theirs.length) {
+    if (JSON.stringify(mine) === JSON.stringify(theirs)) { storage.setOldState('moved'); return; }
+    if (mine.length && !confirm(`找到這台裝置以前存的 ${theirs.length} 位家人，要換回來嗎？（現在的 ${mine.length} 位會被取代）`)) return;
+    state.data = { ...old.data, analyses: storage.keepAnalyses([...old.data.analyses, ...state.data.analyses.filter(a => !old.data.analyses.some(b => b.at === a.at))]) };
+    state.pick = null;
+    state.lost = '';
+    if (storage.save(state.data)) storage.setOldState('moved');
+    else { state.note = '這個瀏覽器不讓網站存新的資料，以前的還留著，下次會再試。'; state.error = true; }
+    return;
   }
-  // 登入已經成功：之後畫面出錯留在主畫面顯示，不當成登入失敗
-  await refreshShown();
-  return true;
+  state.lost = mine.length ? '' : old && !old.data ? 'locked' : broken ? 'broken' : '';
 }
 
-/** 登入畫面寫著連不到網站時再開一次（網路恢復、回到畫面、從快取回來各試一次），成功就接著做登入後的事。 */
-async function retryOpen() {
-  if (!retry || unlocking || document.visibilityState === 'hidden') return;
-  const { key, fresh } = retry;
-  if (!await unlock(key, fresh)) return;
-  OpenGuide.afterLogin({ fresh });
-  await loadShared();
-  firstRun();
+let wasOk = false;
+/** 解鎖狀態變了：分析按鈕跟著能不能按。剛解鎖時，以前打不開的資料用新的金鑰再試一次；編輯家人開著就等下次，免得草稿蓋掉找回來的。 */
+async function onUnlock() {
+  if (!state.ready || access.ok === wasOk) return;
+  wasOk = access.ok;
+  renderAsk(currentAnalysis());
+  renderMade(currentAnalysis());
+  if (!access.ok) return;
+  OpenGuide.afterLogin({ fresh: access.fresh }); // 提示加到主畫面
+  if (storage.oldState() === 'waiting' && !state.running && !editor().open) { await openData(); await refreshShown(); }
 }
 
 async function boot() {
@@ -933,15 +911,13 @@ async function boot() {
   $('#analyze').addEventListener('click', () => state.data.members.length ? runAnalysis() : openEditor());
   $('#unguess').addEventListener('click', () => setHour(state.who, UNKNOWN_HOUR));
   $('#stop').addEventListener('click', () => state.running?.controller.abort());
-  // 切走：分析中記下來（連線斷了才講得出原因）。回到畫面：分析中再要一次螢幕常亮；
-  // 不然登入畫面寫著連不到網站就再開一次，已開啟就看是不是換了一天
+  // 切走：分析中記下來（連線斷了才講得出原因）。回到畫面：分析中再要一次螢幕常亮，不然看是不是換了一天
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') { if (state.running) state.running.away = true; }
     else if (state.running) keepAwake();
-    else { retryOpen(); newDay(); }
+    else newDay();
   });
-  addEventListener('pageshow', () => { retryOpen(); newDay(); });
-  addEventListener('online', retryOpen);
+  addEventListener('pageshow', newDay);
   $('#hist').addEventListener('change', event => { state.pick = event.target.value; render(); });
   // 星座圖：點家人到個人分頁，點關係到關係分頁的那一組
   $('#sky').addEventListener('click', event => {
@@ -958,25 +934,30 @@ async function boot() {
     }
   });
   new ResizeObserver(() => { if (state.facts) renderSky(currentAnalysis()); }).observe($('#sky'));
-  // LINE 等內建瀏覽器點開分享連結：家人是在外部瀏覽器登入的，轉去那裡開同一個網址。LINE 已帶參數還留在這裡
-  // （舊版 LINE 或回到這頁）就不再轉，免得來回跳；轉不過去時照常開，登入畫面會寫收到分享。
+  // LINE 等內建瀏覽器點開分享連結：家人的資料存在外部瀏覽器，轉去那裡開同一個網址。LINE 已帶參數還留在這裡
+  // （舊版 LINE 或回到這頁）就不再轉，免得來回跳；轉不過去時照常在這裡開。
   const browser = OpenGuide.info();
   if (browser.app && new URLSearchParams(location.hash.slice(1)).has(SHARE_PARAM)
     && !(browser.app === 'LINE' && new URL(location.href).searchParams.has(EXTERNAL_PARAM))) location.replace(OpenGuide.externalUrl(location.href, browser));
-  await moveHere(); // 舊網址 /ziwei/ 記住的登入、家人與分析
-  // LINE 等內建瀏覽器帶著連結開啟：先請使用者改用瀏覽器，選「先在這裡使用」才讀金鑰。
+  moveHere(); // 舊網址 /ziwei/ 的家人與分析
+  // LINE 等內建瀏覽器帶著專屬連結開啟：先請使用者改用瀏覽器，選「先在這裡使用」才繼續。這時 k=、f= 都要還在網址上，外部瀏覽器才拿得到。
   await OpenGuide.gate();
   takeShared();
-  // 頁面開著時又點了分享連結（只改 hash）：重新開啟才會載入
+  // 頁面開著時又點了分享連結（只改 hash）：重新開啟才會載入（專屬連結由 link-key.js 處理）
   addEventListener('hashchange', () => { if (new URLSearchParams(location.hash.slice(1)).has(SHARE_PARAM)) location.reload(); });
-  let found;
-  try { found = await LinkKey.current(); } catch (error) { showLock(error.message); return; }
-  if (!found) { showLock(''); return; }
-  if (await unlock(found.key, found.fresh)) {
-    OpenGuide.afterLogin({ fresh: found.fresh });
-    await loadShared();
-    firstRun();
-  }
+  addEventListener('unlockchange', onUnlock);
+  lockNotice($('#locked'), 'ziwei');
+  const fromLink = LinkKey.parse(location.href) || ''; // 解鎖會把它從網址拿掉；解開舊資料不必等連網
+  const unlocking = unlock();
+  await openData(fromLink);
+  $('#app').hidden = false;
+  state.ready = true;
+  await refreshShown();
+  await onUnlock(); // 解鎖比畫面先好的時候
+  await loadShared();
+  // 還沒有家人：等解鎖有結果（最多 3 秒），才知道會不會出現「加到主畫面」提示
+  if (!state.data.members.length) await Promise.race([unlocking, new Promise(resolve => setTimeout(resolve, 3000))]);
+  firstRun();
 }
 
 boot();

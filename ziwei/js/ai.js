@@ -1,6 +1,7 @@
 // 請 Claude 依程式算好的盤面依據，寫全家的相處之道。
-// 和隨身小老師、帳本同一套：瀏覽器直接用官方 SDK 呼叫，API key 來自專屬連結解開的 key.json，只放記憶體。
-import Anthropic from './vendor/anthropic-sdk.js?v=fe71fab28c2e6dd8';
+// 和隨身小老師同一套：用官方 SDK 從瀏覽器直接呼叫，API key 由專屬連結解開、只在記憶體（unlock.js）。
+import Anthropic from './vendor/anthropic-sdk.js?v=8d7b8e52d66b9a22';
+import { sdkOptions, keyMessage } from './unlock.js?v=8d7b8e52d66b9a22';
 
 export const MODEL = 'claude-opus-5-5';
 export const EFFORT = 'medium';
@@ -98,11 +99,12 @@ const fail = message => new Error(message);
 const lost = message => Object.assign(fail(message), { code: 'network' });
 
 export function apiFailure(e) {
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) return Object.assign(fail('Claude API key 已經失效，請管理者在電腦重新執行 npm run setup 並發布。'), { code: 'login' });
-  if (e instanceof Anthropic.NotFoundError) return fail(`這個 API key 不能使用 ${MODEL}。`);
-  // 每月花費上限：使用等級的上限是 429 加這個 error_code，自己在 Console 設的是 400、訊息固定這樣開頭（API 文件 rate-limits）
   const detail = e?.error?.error;
+  // 每月花費上限：使用等級的上限是 429 加這個 error_code，自己在 Console 設的是 400、訊息固定這樣開頭（API 文件 rate-limits）
   if (detail?.details?.error_code === 'enforced_spend_limit_reached' || /^You have reached your specified (workspace )?API usage limits/.test(detail?.message)) return fail('這個月的 Claude 花費到上限了：請管理者到 Claude Console 調高，或等下個月 1 日。');
+  const refused = keyMessage(detail);
+  if (refused) return fail(refused); // key 失效、沒有權限、額度用完：要管理者處理
+  if (e instanceof Anthropic.NotFoundError) return fail(`這個 API key 不能使用 ${MODEL}。`);
   if (e instanceof Anthropic.RateLimitError) return fail('Claude 的用量暫時滿了，請過一會兒再試。');
   if (e instanceof Anthropic.BadRequestError) return fail(`Claude 不接受這次的請求：${e.error?.error?.message || e.message}`);
   if (e instanceof Anthropic.APIConnectionError) return lost('連不到 Claude，請確認網路後再試一次。');
@@ -195,11 +197,10 @@ export function salvage(text) {
 
 /**
  * 串流請 Claude 分析；fromMonth 是今天所在的流月（之前的流月不寫），onProgress 收到目前已寫的字數。停止回傳 null，失敗丟出給人看的中文錯誤；
- * 寫到一半被截斷或斷線時，回傳已經寫好的部分，原因放在 cut。
- * baseURL 只在本機測試指到假的 Claude（serve.mjs --fixture）；正式網站不帶。
+ * 寫到一半被截斷或斷線時，回傳已經寫好的部分，原因放在 cut。還沒解鎖時不送出、直接丟錯。
  */
-export async function analyze({ apiKey, baseURL, facts, today, fromMonth, signal, onProgress }) {
-  const client = new Anthropic({ apiKey, baseURL, dangerouslyAllowBrowser: true });
+export async function analyze({ facts, today, fromMonth, signal, onProgress }) {
+  const client = new Anthropic(sdkOptions());
   const sent = claudeFacts(facts, fromMonth);
   let message, written = '';
   const part = (error, info) => {

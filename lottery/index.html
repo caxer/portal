@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<!-- 只連自己和台灣彩券的開獎資料 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.taiwanlottery.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fffcf8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>樂透對獎</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
+<link rel="stylesheet" href="style.css?v=00d77cdbf72e23a2">
+<script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
+<script type="module" src="js/app.js?v=00d77cdbf72e23a2"></script>
+<link rel="modulepreload" href="js/app.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/games.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/odds.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/draws.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/pick.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/popularity-data.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/check.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/store.js?v=00d77cdbf72e23a2">
+<link rel="modulepreload" href="js/math.js?v=00d77cdbf72e23a2">
+</head>
+<body>
+<header class="ui-bar">
+  <a class="ui-back" href="../" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+  <span class="ui-mark" style="--ui-mark:#c2674a" aria-hidden="true"></span>
+  <h1 class="ui-name">樂透對獎</h1>
+</header>
+<div class="ui-tabs" id="tabs" role="tablist" aria-label="彩券種類">
+  <button type="button" role="tab" id="tab-lotto649" data-game="lotto649" aria-controls="panel" aria-selected="true">大樂透</button>
+  <button type="button" role="tab" id="tab-superlotto638" data-game="superlotto638" aria-controls="panel" aria-selected="false" tabindex="-1">威力彩</button>
+</div>
+
+<main id="panel" role="tabpanel" aria-labelledby="tab-lotto649">
+  <div class="side">
+    <section aria-labelledby="next-title">
+      <h2 id="next-title">下期</h2>
+      <div id="next" aria-live="polite"></div>
+      <div class="card">
+        <p class="label">建議號碼</p>
+        <div id="suggested"></div>
+        <div class="row">
+          <button type="button" class="ui-btn" id="another">換一組</button>
+          <button type="button" class="ui-btn" id="use">用這組對獎</button>
+        </div>
+        <p class="small">每組號碼中獎機率都一樣，這組只是比較少人選，中頭獎時較少人分。</p>
+        <p class="small">一注中任何獎的機率：<span id="chance"></span></p>
+      </div>
+    </section>
+
+    <section id="mine" aria-labelledby="mine-title" hidden>
+      <div class="head">
+        <h2 id="mine-title">我的號碼</h2>
+        <a class="source" href="https://www.taiwanlottery.com/" target="_blank" rel="noopener noreferrer">來源：台灣彩券</a>
+      </div>
+      <ul id="tickets"></ul>
+      <button type="button" class="ui-btn" id="more" hidden></button>
+    </section>
+    <p id="undo" role="status"></p>
+  </div>
+
+  <section class="pick" id="pick" aria-labelledby="pick-title">
+    <div class="head">
+      <h2 id="pick-title">選號對獎</h2>
+      <button type="button" class="ui-btn" id="clear">清除</button>
+    </div>
+    <p class="label" id="main-label"></p>
+    <div class="grid" id="main-grid" role="group" aria-labelledby="main-label"></div>
+    <div id="extra-part">
+      <p class="label" id="extra-label"></p>
+      <div class="grid" id="extra-grid" role="group" aria-labelledby="extra-label"></div>
+    </div>
+    <label class="label" for="period">期別</label>
+    <select id="period"></select>
+    <button type="button" class="ui-btn ui-main" id="save">存起來對獎</button>
+    <p id="message" role="status"></p>
+    <p class="small">號碼只存在這台裝置。購買限滿 18 歲。</p>
+  </section>
+</main>
+</body>
+</html>

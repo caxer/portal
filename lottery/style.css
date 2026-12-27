@@ -1,0 +1,76 @@
+/* 樂透對獎：顏色只用共用的 --ui-*（見 App/STYLE.md）。 */
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+button, select { font-family: inherit }
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; max-width: 1040px; margin: 0 auto; padding: 16px max(12px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+.side { display: grid; align-content: start; gap: 28px; min-width: 0 }
+#undo:empty { display: none }
+section { min-width: 0 }
+.ui-tabs { padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)) }
+.ui-tabs [role=tab] { min-width: 96px }
+
+h2 { margin: 0; font: 400 20px/1.3 var(--ui-title) }
+p { margin: 0; line-height: 1.6; text-wrap: pretty }
+.small { margin-top: 8px; color: var(--ui-dim); font-size: 14px }
+.label { display: block; margin: 0 0 8px; color: var(--ui-dim); font-size: 15px; line-height: 1.4 }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px }
+.card { padding: 14px; border: 1px solid var(--ui-line); border-radius: var(--ui-card-radius); background: var(--ui-field) }
+.source { display: inline-flex; align-items: center; min-height: 44px; color: var(--ui-dim); font-size: 14px }
+.bad { color: var(--ui-bad); font-weight: 700 }
+
+/* 下期 */
+#next { min-height: 32px; margin: 2px 0 12px }
+#next .when { font-weight: 700 }
+#next .ui-btn { margin-top: 8px }
+
+/* 號碼球：一列 6 或 7 顆，窄畫面一起縮小 */
+.balls { display: flex; align-items: flex-start; gap: 5px; margin: 0; padding: 0; list-style: none }
+.balls li { flex: 0 1 42px; min-width: 0; text-align: center }
+.ball {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1; border: 1.5px solid var(--ui-line); border-radius: 50%;
+  background: var(--ui-soft); color: var(--ui-ink); font-size: 17px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.ball.hit { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
+.balls .extra { margin-left: 6px }
+.extra .ball { border-color: var(--ui-main) }
+.cap { display: block; margin: 3px -6px 0; color: var(--ui-dim); font-size: 13px; line-height: 1.3; white-space: nowrap }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+
+/* 我的號碼 */
+#tickets { display: grid; gap: 12px; margin: 4px 0 0; padding: 0; list-style: none }
+#more { width: 100%; margin-top: 12px }
+.ticket { display: grid; gap: 10px }
+.ticket .head { align-items: flex-start }
+.ticket .when { font-weight: 700 }
+.ticket .date { color: var(--ui-dim); font-size: 14px }
+.pair { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 8px; align-items: start }
+.pair > span { padding-top: 9px; color: var(--ui-dim); font-size: 14px; white-space: nowrap }
+.result { padding-top: 10px; border-top: 1px solid var(--ui-line) }
+.result strong { font-size: 18px }
+.result.won strong { color: var(--ui-main) }
+#undo { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+
+/* 選號 */
+.pick .label:not(#main-label) { margin-top: 18px }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px }
+.num {
+  justify-self: center; width: 44px; height: 44px; padding: 0; border: 1.5px solid var(--ui-line); border-radius: 50%; background: var(--ui-soft); color: var(--ui-ink);
+  font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.num[aria-pressed=true] { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
+select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); font-size: 16px }
+#extra-grid { grid-template-columns: repeat(4, 44px); gap: 6px 12px }
+#save { width: 100%; margin-top: 14px }
+#message { min-height: 26px; margin-top: 6px }
+.num:focus-visible, select:focus-visible, .source:focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
+
+@media (max-width: 359px) {
+  .ticket .balls { gap: 4px }
+  .ticket .ball { font-size: 15px }
+  .pair > span { padding-top: 3px }
+}
+@media (min-width: 440px) { #extra-grid { grid-template-columns: repeat(8, 44px); gap: 6px } }
+@media (min-width: 800px) {
+  main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; padding-top: 24px }
+}

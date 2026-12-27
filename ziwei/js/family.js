@@ -1,7 +1,7 @@
 // 家人資料：欄位檢查、時辰換算、排盤、家人代碼（在不同裝置間搬家人資料用）。
-import { BRANCHES, RELATIONS, UNKNOWN_HOUR, MONTH_NAMES, knowsHour } from './relations.js?v=fe71fab28c2e6dd8';
-import { buildOutput, toTraditional } from './ziwei-engine.js?v=fe71fab28c2e6dd8';
-import { clockFast, correctedTime } from './clock.js?v=fe71fab28c2e6dd8';
+import { BRANCHES, RELATIONS, UNKNOWN_HOUR, MONTH_NAMES, knowsHour } from './relations.js?v=8d7b8e52d66b9a22';
+import { buildOutput, toTraditional } from './ziwei-engine.js?v=8d7b8e52d66b9a22';
+import { clockFast, correctedTime } from './clock.js?v=8d7b8e52d66b9a22';
 
 export const MAX_MEMBERS = 8;
 export const MIN_DATE = '1901-01-01';
@@ -116,8 +116,8 @@ export function memberChart(member, year) {
 }
 
 /* ---------- 家人代碼與分享連結：只含稱呼、關係、性別、生日、時間或時辰，不含分析結果 ---------- */
-// 分享連結是網站網址加 ?openExternalBrowser=1 與 #f=<家人代碼>，不帶登入金鑰（#k=）：家人要先用自己的專屬連結登入過，點開才會載入。
-// openExternalBrowser=1 讓 LINE 直接用外部瀏覽器開（家人是在那裡登入的）；網站開啟後拿掉（open-guide 的 gate）。
+// 分享連結是網站網址加 ?openExternalBrowser=1 與 #f=<家人代碼>，點開就會載入。
+// openExternalBrowser=1 讓 LINE 直接用外部瀏覽器開（家人的資料存在那裡）；網站開啟後拿掉（open-guide 的 gate）。
 // 第五欄：鐘錶時間（那時台灣的鐘快一小時、但家人選了「不減」的加「!」）、時辰（「子」是 0–1 點）、23–24 點的子時「晚子」、「不知道」，
 // 或從候選盤挑定的時辰加「?」（例如「午?」，guess 為 true，畫面標「推定」）。
 

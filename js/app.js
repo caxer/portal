@@ -1,9 +1,13 @@
-import{TOOLS}from'./tools.js?v=d150de14f88b3b2c';
-/* 正式版用小老師的專屬連結解開 API key；claude.ai 試用版（有 mode=claude 標記）改用看頁者的 Claude 額度 */
-const PLAN=!!document.querySelector('meta[name=mode][content=claude]');
-const keys=PLAN?null:await import('./key.js?v=d150de14f88b3b2c');
-const voice=PLAN?null:await import('./listen.js?v=d150de14f88b3b2c');
+import{TOOLS}from'./tools.js?v=556234cb82a4e1b6';
 const $=i=>document.getElementById(i);
+/* 首頁先畫好，不等下面的程式載入 */
+$('tools').innerHTML=TOOLS.map(t=>`<a href="${t.href}"><svg viewBox="0 0 200 150" style="background:${t.bg}" aria-hidden="true">${t.art}</svg><div><b>${t.name}</b><span>${t.note}</span></div></a>`).join('');
+function pickView(){const c=location.hash.slice(1).split('&').includes('cards');$('home').hidden=c;$('cards-view').hidden=!c;return c}
+pickView();
+/* 正式版用專屬連結解鎖的 API key 直接請 Claude 畫（unlock.js）；claude.ai 試用版（有 mode=claude 標記）改用看頁者的 Claude 額度 */
+const PLAN=!!document.querySelector('meta[name=mode][content=claude]');
+const api=PLAN?null:await import('./unlock.js?v=556234cb82a4e1b6');
+const voice=PLAN?null:await import('./listen.js?v=556234cb82a4e1b6');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('cardmaker.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cardmaker.'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('cardmaker.'+k)}catch{}}};
 const SIZE={
   phone:{w:1080,h:1920,text:{x:80,y:130,w:920,h:760},art:'下半部，y 從 940 到 1920'},
@@ -38,6 +42,7 @@ const okColor=(c,d)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:d;
 async function render(card){
   const S=SIZE[card.size],F=FONT[card.style],T=S.text;
   const title=card.title.trim(),body=card.body.trim();
+  await window.uiFonts; // 字型的樣式表不擋畫面，先等它，才不會用錯字型畫
   await Promise.race([document.fonts.load(F.probe,title+body).catch(()=>{}),new Promise(r=>setTimeout(r,5000))]);
   const cv=document.createElement('canvas');cv.width=S.w;cv.height=S.h;const c=cv.getContext('2d');
   c.fillStyle='#fff';c.fillRect(0,0,S.w,S.h);
@@ -115,14 +120,13 @@ function parse(text,o){
   if(!title)title=o.say.trim().slice(0,8)||'祝福你';
   return{id:Date.now(),size:o.size,style:o.style,title,body,titleColor:okColor(tag('title_color'),'#c2185b'),bodyColor:okColor(tag('body_color'),'#4a2a1a'),outline:okColor(tag('outline_color'),'#ffffff'),svg:new XMLSerializer().serializeToString(doc)};
 }
-const API_ERR={authentication_error:'API key 已經失效，請更新小老師的金鑰並重新發布。',permission_error:'這把 API key 沒有使用這個模型的權限。',billing_error:'API 帳戶的額度不足，請到 Claude Console 儲值。',rate_limit_error:'用得太頻繁，或達到用量上限，請等一下再試。',overloaded_error:'Claude 現在很忙，請等一下再試。',not_found_error:'找不到這個模型，請到「設定」換一個。'};
-function apiError(e){return new Oops(API_ERR[e?.type]||'Claude 回報錯誤：'+(e?.message||'原因不明'))}
+const API_ERR={rate_limit_error:'用得太頻繁，或達到用量上限，請等一下再試。',overloaded_error:'Claude 現在很忙，請等一下再試。',not_found_error:'找不到這個模型，請到「設定」換一個。'};
+function apiError(e){return new Oops(api.keyMessage(e)||API_ERR[e?.type]||'Claude 回報錯誤：'+(e?.message||'原因不明'))}
 async function viaKey(text,signal,onText,ref){
   const model=$('model').value;
   const content=ref?[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:ref}},{type:'text',text}]:text;
   let r;
-  try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal,headers:{'content-type':'application/json','x-api-key':await keys.getApiKey(),'anthropic-version':'2026-10-21','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify({model,max_tokens:32000,stream:true,output_config:{effort:'medium'},messages:[{role:'user',content}]})})}
+  try{r=await api.askClaude({model,max_tokens:32000,stream:true,output_config:{effort:'medium'},messages:[{role:'user',content}]},signal)}
   catch(e){if(e.name==='AbortError')throw e;throw new Oops('連不上 Claude，請確認網路後再試。')}
   if(!r.ok)throw apiError((await r.json().catch(()=>({}))).error);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',stop='';
@@ -204,8 +208,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&lock)awak
 async function make(){
   const o={say:say.value.trim(),size:pick('size'),style:pick('style'),words:pick('words'),ref};
   if(!o.say&&!(o.ref&&o.words==='write')){tell('先打幾個字，或按麥克風用說的。',true);say.focus();return}
-  if(!PLAN){try{if(!await keys.getApiKey()){$('login').showModal();return}}catch(e){tell(e.message,true);if(e.code==='revoked')$('login').showModal();return}}
-  else if(!sample)return;
+  if(PLAN){if(!sample)return}
+  else if(!api.state.ok){tell(api.state.busy?'正在解鎖，請稍等一下再按。':api.state.message||'還沒解鎖，請先貼上專屬連結。',true);return}
   stopTalk();tell('');ctl=new AbortController();awake(true);$('busy').hidden=false;$('go').disabled=$('share').disabled=$('edit').disabled=true;
   $('stat').textContent='正在構圖…';$('prog').style.width='4%';$('out').scrollIntoView({block:'center',behavior:'smooth'});
   try{
@@ -216,7 +220,7 @@ async function make(){
   awake(false);$('busy').hidden=true;$('go').disabled=$('share').disabled=$('edit').disabled=false;
 }
 $('go').onclick=make;$('stop').onclick=()=>ctl?.abort();
-$('chips').append(...TOPICS.map(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>{say.value=t;draft()};return b}));
+$('chips').append(...TOPICS.map(t=>{const b=document.createElement('button');b.type='button';b.className='ui-btn';b.textContent=t;b.onclick=()=>{say.value=t;draft()};return b}));
 $('edit').onclick=()=>{const h=$('editor').hidden=!$('editor').hidden;$('edit').textContent=h?'改字':'收起改字';if(!h){fillEditor();$('editor').scrollIntoView({block:'nearest',behavior:'smooth'})}};
 let et;for(const i of['e-title','e-body'])$(i).oninput=()=>{clearTimeout(et);et=setTimeout(async()=>{now.title=$('e-title').value.trim()||' ';now.body=$('e-body').value;await show(now);save();drawPast()},350)};
 let downloads=null;
@@ -243,15 +247,23 @@ $('mic').onclick=()=>{
 };
 const heard=t=>{say.value=[base,t].filter(Boolean).join(' ');draft()};
 
-/* ---------- 設定與登入 ---------- */
+/* ---------- 設定 ---------- */
 $('openset').onclick=()=>$('set').showModal();
 $('saveset').onclick=()=>store.set('model',$('model').value);
-$('paste').onclick=async()=>{$('loginmsg').textContent='';$('paste').disabled=true;try{await keys.pasteLink();$('login').close();make()}catch(e){$('loginmsg').textContent=e.message}$('paste').disabled=false};
 
 /* ---------- 入口與切換畫面 ---------- */
-$('tools').innerHTML=TOOLS.map(t=>`<a href="${t.href}"${t.outside?' target="_blank" rel="noopener"':''} style="background:${t.bg};color:${t.ink}"><svg viewBox="0 0 200 150" aria-hidden="true">${t.art}</svg><div><b>${t.name}</b><span>${t.note}</span></div></a>`).join('');
-function route(){const c=location.hash==='#cards';$('home').hidden=c;$('cards-view').hidden=!c;if(!c)stopTalk();document.title=c?'圖卡產生器':'隨身工具箱';scrollTo(0,0)}
+function route(){const c=pickView();if(!c)stopTalk();document.title=c?'圖卡產生器':'隨身工具箱';scrollTo(0,0)}
 addEventListener('hashchange',route);route();
+
+/* ---------- 解鎖：專屬連結只在這裡開一次；LINE 等內建瀏覽器先請使用者改用瀏覽器 ---------- */
+if(!PLAN){
+  api.lockNotice($('locked'));api.lockNotice($('cards-locked'));
+  (async()=>{
+    await OpenGuide.gate();await api.unlock();
+    const back=()=>{if(!api.state.ok)return false;const to=api.returnTo();if(to)location.replace(to);else OpenGuide.afterLogin({fresh:api.state.fresh});return true};
+    if(!back())addEventListener('unlockchange',function once(){if(back())removeEventListener('unlockchange',once)});
+  })();
+}
 
 /* ---------- 範例與啟動 ---------- */
 const petals=(n,a,r,f)=>Array.from({length:n},(_,i)=>`<use href="#p" transform="rotate(${-a+i*2*a/(n-1)}) scale(${r})" fill="${f}"/>`).join('');

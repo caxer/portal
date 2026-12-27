@@ -1,10 +1,10 @@
-// 呼叫 Claude：網頁放在 GitHub Pages，沒有伺服器。API key 用專屬連結的金鑰加密在 key.json，
-// 每次開啟用這台裝置記住的金鑰解開、只放在記憶體，直接用官方 SDK 從瀏覽器呼叫 Claude API。
+// 呼叫 Claude：網頁放在 GitHub Pages，沒有伺服器，直接用官方 SDK 從瀏覽器呼叫 Claude API。
+// API key 來自 unlock.js（專屬連結在入口解鎖一次，只放在記憶體）；本機預覽用這台電腦的設定。
 import Anthropic from './vendor/anthropic-sdk.js';
 import { FOLLOW_INSTRUCTIONS, followUpContext, buildTaskRequest } from './prompt.js';
 import { scanPartial } from './lesson.js';
 import { normalizeListing } from './learning.js';
-import { unlock } from './config.js';
+import { state, sdkOptions, keyMessage, useSecrets } from './unlock.js';
 import { profileText, parseStudy, buildStudyRequest } from './study.js';
 import { MODELS, FALLBACK, currentSettings } from './settings.js';
 // logger.js 也 import 這裡；兩邊只在函式裡用到對方，載入順序不影響。
@@ -15,16 +15,16 @@ export let EFFORT = currentSettings().effort;
 addEventListener('scan-solver-settings', () => { EFFORT = currentSettings().effort; });
 export const modelInfo = id => MODELS.find(m => m.id === id) || MODELS.find(m => m.id === DEFAULT_MODEL);
 
-/* ---------- 專屬連結解鎖 ---------- */
+/* ---------- 本機模式 ---------- */
 
-// secrets：{ apiKey, github: { token, repo }, adminPublicKey }，只放記憶體，不寫進瀏覽器儲存
-let secrets = null;
 let localMode = false;
 export const isLocalSession = () => localMode;
-export const loggedIn = () => Boolean(secrets?.apiKey);
-export const currentSecrets = () => secrets;
+/** 能不能用 AI：公開網站要先解鎖；本機要先在電腦設定 API key。 */
+export const aiReady = () => state.ok;
+/** 不能用 AI 的原因，給人看的一句話。 */
+export const notReady = () => localMode ? '本機還沒設定 API key，請在電腦執行 npm run setup。' : state.message || '還沒解鎖，請先到入口用專屬連結解鎖。';
 
-// 舊版的明文登入、Face ID 密文與自動驗證旗標一律清掉。
+// 舊版存在瀏覽器的明文登入、Face ID 密文與自動驗證旗標一律清掉。
 for (const name of ['scan-solver.secrets', 'scan-solver.passkey']) { try { localStorage.removeItem(name); } catch { /* 沒有儲存空間 */ } }
 try { sessionStorage.removeItem('scan-solver.skip-auto-face'); } catch { /* 沒有儲存空間 */ }
 
@@ -38,27 +38,9 @@ export async function initializeLocalSession() {
   } catch { return false; }
   if (result.local !== true) return false;
   localMode = true;
-  secrets = result.secrets?.apiKey ? result.secrets : null;
+  useSecrets(result.secrets);
   return true;
 }
-
-// 用金鑰解開 key.json。網址帶來的新金鑰解得開才記住；save 失敗時這次仍可使用。
-// 回傳 { saved }；連結被撤銷時清掉這台裝置的金鑰並丟出 code: 'revoked'。
-export async function unlockWithKey(key, { fresh = false } = {}) {
-  try { secrets = await unlock(key); }
-  catch (error) {
-    secrets = null;
-    if (error.code === 'revoked' && !fresh) await LinkKey.forget();
-    throw error;
-  }
-  return { saved: fresh ? await LinkKey.save(key) : true };
-}
-
-// 只清記憶體；這台裝置記住的金鑰保留，下次開啟仍會自動解鎖。
-export function logout() {
-  secrets = null;
-}
-
 
 /* ---------- 呼叫 Claude ---------- */
 
@@ -79,14 +61,12 @@ const fail = (message, code = '') => Object.assign(new Error(message), { code })
 // away：等的時候畫面關掉過或切走過
 function apiFailure(e, away) {
   if (e instanceof Anthropic.APIUserAbortError) return Object.assign(new Error('cancelled'), { name: 'AbortError' });
-  if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
-    logout();
-    return fail(localMode ? '本機 API key 已失效，請重新設定 API key。' : 'API key 已經失效。請管理員更新金鑰並發布後，再重新開啟網站。', 'login');
-  }
+  // 使用等級的每月花費上限是 429 加這個代碼，不是一般限流（API 文件 rate-limits）
+  const detail = e.error?.error, spent = detail?.details?.error_code === 'enforced_spend_limit_reached';
+  const blocked = keyMessage(spent ? { type: 'billing_error' } : detail);
+  if (localMode && e instanceof Anthropic.AuthenticationError) return fail('本機 API key 已經失效，請在電腦重新執行 npm run setup。', 'key');
+  if (blocked) return fail(blocked, 'key'); // key 失效、沒權限、這個月的額度用完
   if (e instanceof Anthropic.NotFoundError) return fail('這個 API key 不能使用所選的模型，請換一個模型。');
-  // 每月花費上限：使用等級的上限是 429 加這個代碼，自己在 Console 設的是 400、訊息固定這樣開頭（API 文件 rate-limits）
-  const detail = e.error?.error;
-  if (detail?.details?.error_code === 'enforced_spend_limit_reached' || /^You have reached your specified (workspace )?API usage limits/.test(detail?.message)) return fail('Claude 這個月的額度用完了，請管理員調高上限。');
   if (e instanceof Anthropic.RateLimitError) return fail('Claude 的用量暫時滿了，請過一會兒再試。');
   if (e instanceof Anthropic.BadRequestError) return fail(`Claude 不接受這次的請求：${detail?.message || e.message}`);
   if (e instanceof Anthropic.APIConnectionError) return fail('連不到 Claude，請確認網路，再試一次。');
@@ -111,16 +91,15 @@ const NO_REPLY = 2 * 60_000, SILENT = 5 * 60_000;
 
 // 串流送出一次請求 → { text, model, stopReason }；onText 每次拿到目前為止的全文
 async function run(info, params, { signal, onText, refused }) {
-  if (!secrets?.apiKey) throw fail('請用專屬連結開啟網站。', 'login');
+  if (!aiReady()) throw fail(notReady(), 'locked');
   const before = hides;
   let timer, gaveUp = false;
   const giveUpIn = ms => { clearTimeout(timer); timer = setTimeout(() => { gaveUp = true; stream.abort(); }, ms); };
-  const client = new Anthropic({ apiKey: secrets.apiKey, dangerouslyAllowBrowser: true, fetch: async (url, init) => {
-    const res = await fetch(url, init);
+  const client = new Anthropic(sdkOptions(res => {
     if (!res.ok) return res;
     giveUpIn(SILENT);
     return new Response(res.body.pipeThrough(new TransformStream({ transform(chunk, out) { giveUpIn(SILENT); out.enqueue(chunk); } })), res);
-  } });
+  }));
   const stream = info.fallback ? client.beta.messages.stream({ ...params, ...FALLBACK }, { signal }) : client.messages.stream(params, { signal });
   let text = '';
   stream.on('text', delta => { text += delta; onText?.(text); });
@@ -194,11 +173,10 @@ export async function studyTask({ task, context, model, profile, signal }) {
 
 /**
  * 複習、語音測驗共用：送一次 studyTask，結束時（完成、失敗、停止）寫一筆使用紀錄（log 是這筆的欄位）。
- * 金鑰在送出前就取好：API key 失效時 apiFailure 會清掉記憶體裡的金鑰，失效這筆紀錄仍要寫得進去；失效時呼叫 onLogin 回到登入畫面。
  * 回傳 studyTask 的結果，停止回傳 null；失敗丟出錯誤（訊息是給人看的中文）。
  */
-export async function runTask({ task, context, model, profile, signal, log, onLogin }) {
-  const keys = secrets, started = Date.now();
+export async function runTask({ task, context, model, profile, signal, log }) {
+  const started = Date.now();
   let outcome = { status: 'cancelled' };
   try {
     const r = await studyTask({ task, context, model, profile, signal });
@@ -207,9 +185,8 @@ export async function runTask({ task, context, model, profile, signal, log, onLo
   } catch (e) {
     if (e.name === 'AbortError') return null;
     outcome = { status: 'error', error: e.message, usage: e.usage, usedModel: e.model };
-    if (e.code === 'login') onLogin(e.message);
     throw e;
   } finally {
-    logEvent(keys, { ...log, model: modelInfo(model).label, effort: EFFORT, profile, ...outcome, ms: Date.now() - started });
+    logEvent({ ...log, model: modelInfo(model).label, effort: EFFORT, profile, ...outcome, ms: Date.now() - started });
   }
 }

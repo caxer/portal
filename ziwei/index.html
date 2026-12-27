@@ -2,8 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"/>
-<!-- 就算哪天出現 XSS，也只能連 Claude API，不能把解開的 API key 送去別處 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
+<!-- 就算哪天出現 XSS，也只能連 Claude，不能把資料送去別處 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
 <meta name="robots" content="noindex"/>
@@ -14,64 +14,55 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-title" content="紫微合盤"/>
-<meta name="theme-color" content="#24133f"/>
-<link rel="stylesheet" href="login-screen.css?v=fe71fab28c2e6dd8"/>
-<link rel="stylesheet" href="style.css?v=fe71fab28c2e6dd8"/>
-<script type="module" src="js/app.js?v=fe71fab28c2e6dd8"></script>
-<link rel="modulepreload" href="js/app.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/link-key.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/open-guide.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/moved-data.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/login-screen.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/ziwei-engine.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/relations.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/family.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/clock.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/storage.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/ai.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/sky.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/lunar-data.js?v=fe71fab28c2e6dd8">
-<link rel="modulepreload" href="js/vendor/anthropic-sdk.js?v=fe71fab28c2e6dd8">
+<meta name="theme-color" content="#fffcf8"/>
+<link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76"/>
+<link rel="stylesheet" href="style.css?v=8d7b8e52d66b9a22"/>
+<script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
+<script type="module" src="js/app.js?v=8d7b8e52d66b9a22"></script>
+<link rel="modulepreload" href="js/app.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/link-key.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/open-guide.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/unlock.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/moved-data.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/ziwei-engine.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/relations.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/family.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/clock.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/storage.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/ai.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/sky.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/lunar-data.js?v=8d7b8e52d66b9a22">
+<link rel="modulepreload" href="js/vendor/anthropic-sdk.js?v=8d7b8e52d66b9a22">
 </head>
 <body>
 
-<div id="lock" class="auth-screen" hidden>
-  <div class="login-page">
-    <div class="login-brand"><span class="brand-mark"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.4 5.6 6 .5-4.6 4 1.4 5.9L12 16l-5.2 3 1.4-5.9-4.6-4 6-.5z"/></svg></span>全家紫微合盤</div>
-    <div class="login-intro"><h1>全家的命盤，<br>看彼此怎麼相處。</h1></div>
-    <section class="login-card" aria-label="開啟全家紫微合盤">
-      <span class="login-lock"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
-      <h2>用專屬連結開啟</h2>
-      <p class="login-note" data-share-note hidden></p>
-      <button type="button" class="login-primary" data-login-paste title="點過一次專屬連結，這台裝置就會記住。主畫面 App 第一次請先複製連結再按這裡。連結就是鑰匙，請勿轉傳。"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span data-login-paste-label>貼上專屬連結</span></button>
-      <p class="login-error" role="alert" data-login-error hidden></p>
-    </section>
-  </div>
+<div id="app" hidden>
+<header class="ui-bar">
+  <a class="ui-back" href="../" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+  <span class="ui-mark" style="--ui-mark:#5d4a86" aria-hidden="true"></span>
+  <h1 class="ui-name">全家紫微合盤</h1>
+  <button type="button" class="ui-btn" id="edit" title="新增、修改家人的生日與時辰">編輯家人</button>
+</header>
+<div class="wrap"><div id="locked" hidden></div></div>
+<div class="ui-tabs" id="tabs" role="tablist" aria-label="分頁">
+  <button type="button" role="tab" id="tab-family" aria-controls="family" aria-selected="true">全家</button>
+  <button type="button" role="tab" id="tab-person" aria-controls="person" aria-selected="false" tabindex="-1">個人</button>
+  <button type="button" role="tab" id="tab-pairs" aria-controls="pairs" aria-selected="false" tabindex="-1">關係</button>
+  <button type="button" role="tab" id="tab-years" aria-controls="years" aria-selected="false" tabindex="-1">運勢</button>
+  <button type="button" role="tab" id="tab-charts" aria-controls="charts" aria-selected="false" tabindex="-1">命盤</button>
 </div>
 
-<div id="app" hidden>
-<div class="band bar"><nav class="wrap links" aria-label="分頁">
-  <div class="scroll tabs" id="tabs" role="tablist" aria-label="分頁">
-    <button type="button" role="tab" id="tab-family" aria-controls="family" aria-selected="true">全家</button>
-    <button type="button" role="tab" id="tab-person" aria-controls="person" aria-selected="false" tabindex="-1">個人</button>
-    <button type="button" role="tab" id="tab-pairs" aria-controls="pairs" aria-selected="false" tabindex="-1">關係</button>
-    <button type="button" role="tab" id="tab-years" aria-controls="years" aria-selected="false" tabindex="-1">運勢</button>
-    <button type="button" role="tab" id="tab-charts" aria-controls="charts" aria-selected="false" tabindex="-1">命盤</button>
-  </div>
-  <button type="button" class="bar-btn" id="edit" title="新增、修改家人的生日與時辰">編輯家人</button>
-</nav></div>
-
 <div id="family" role="tabpanel" aria-labelledby="tab-family">
-<header class="band hero"><div class="wrap hgrid">
+<div class="wrap hero">
   <div>
     <p class="kicker" id="kicker" hidden>全家重點</p>
-    <h1 id="headline">全家紫微合盤</h1>
+    <h2 id="headline" hidden>全家紫微合盤</h2>
     <div id="summary"></div>
     <div class="ask" id="ask">
       <p class="ask-note" id="ask-note" role="status"></p>
       <div class="ask-row">
-        <button type="button" class="ask-btn" id="analyze" title="Claude Opus 5.5 依程式排好的命盤寫成白話，四人約 2–3 分鐘、約 US$0.4，人越多越久。結果只存在這台裝置，保留最近 5 次。">請 Claude 分析</button>
-        <button type="button" class="ask-stop" id="stop" hidden>停止</button>
+        <button type="button" class="ui-btn ui-main" id="analyze" title="Claude Opus 5.5 依程式排好的命盤寫成白話，四人約 2–3 分鐘、約 US$0.4，人越多越久。結果只存在這台裝置，保留最近 5 次。">請 Claude 分析</button>
+        <button type="button" class="ui-btn" id="stop" hidden>停止</button>
       </div>
     </div>
     <div class="made" id="made-row" hidden>
@@ -80,7 +71,7 @@
     </div>
   </div>
   <figure><svg id="sky" role="img" aria-label="全家星座圖：每顆星是一位家人，連線標出兩人的關係；點家人看個人分頁，點關係看兩人的說明"></svg></figure>
-</div></header>
+</div>
 </div>
 
 <main class="wrap" id="report">
@@ -130,14 +121,14 @@
 <dialog id="editor" aria-labelledby="editor-title">
   <div class="ed-head"><h2 id="editor-title">家人</h2><button type="button" class="ed-x" id="cancel" aria-label="關閉">✕</button></div>
   <div id="rows"></div>
-  <button type="button" class="ed-add" id="add">＋ 新增家人</button>
+  <button type="button" class="ui-btn ed-add" id="add">＋ 新增家人</button>
   <details class="ed-code">
-    <summary title="家人資料只存在這台裝置；換手機或給家人用時，傳分享連結過去（只有生日與時辰，不含分析結果，也不含登入）">分享家人</summary>
-    <div class="ed-code-row"><button type="button" id="copy-code" title="家人用自己的專屬連結登入過這個網站，點開分享連結就直接載入；分析要在他的裝置另外做">複製分享連結</button></div>
-    <div class="ed-code-row"><input id="code" autocomplete="off" spellcheck="false" placeholder="貼上分享連結或家人代碼" aria-label="分享連結或家人代碼"/><button type="button" id="import">匯入</button></div>
+    <summary title="家人資料只存在這台裝置；換手機或給家人用時，傳分享連結過去（只有生日與時辰，不含分析結果）">分享家人</summary>
+    <div class="ed-code-row"><button type="button" class="ui-btn" id="copy-code" title="家人點開分享連結就直接載入；分析要在他的裝置另外做">複製分享連結</button></div>
+    <div class="ed-code-row"><input id="code" autocomplete="off" spellcheck="false" placeholder="貼上分享連結或家人代碼" aria-label="分享連結或家人代碼"/><button type="button" class="ui-btn" id="import">匯入</button></div>
   </details>
   <p class="ed-error" id="editor-error" role="alert" hidden></p>
-  <div class="ed-actions"><button type="button" class="ed-save" id="save">儲存並排盤</button></div>
+  <div class="ed-actions"><button type="button" class="ui-btn ed-save" id="save">儲存並排盤</button></div>
 </dialog>
 
 </body>

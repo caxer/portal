@@ -11,27 +11,27 @@ export function initLearningEntry(bridge) {
   const host = document.createElement('div');
   host.innerHTML = `
   <dialog class="study-dialog" id="learning-entry">
-    <form method="dialog" class="study-heading"><h2 title="直接說出題目，或指定想學、想測驗的範圍。辨識後可以修改文字，再開始。">說題目或學習範圍</h2><button class="btn">關閉</button></form>
+    <form method="dialog" class="study-heading"><h2 title="直接說出題目，或指定想學、想測驗的範圍。辨識後可以修改文字，再開始。">說題目或學習範圍</h2><button class="ui-btn">關閉</button></form>
     <form id="learning-entry-form">
       <div class="entry-settings"><label>我要<select id="entry-mode"><option value="lesson">老師講解</option><option value="quiz">範圍測驗</option></select></label><label id="entry-count-field" hidden>題數<select id="entry-count"></select></label><label>語音輸入語言<select id="entry-language"><option value="zh-TW">中文</option><option value="en-US">英文</option></select></label></div>
       <label for="entry-text" title="若要完全依照課本測驗，可貼上指定的單字表或教材內容。">題目、主題或學習範圍<textarea id="entry-text" maxlength="5000" rows="4" placeholder="例如：雞兔共 10 隻，腳共 28 隻，兔子有幾隻？\n或：考我國中常用英文單字。" required></textarea></label>
-      <div class="entry-examples"><button class="mini" type="button" data-entry="教我一元一次方程式" data-mode="lesson">學習主題</button><button class="mini" type="button" data-entry="考我國中常用英文單字" data-mode="quiz">國中單字測驗</button><button class="mini" type="button" data-entry="測驗國中自然的光合作用觀念" data-mode="quiz">自然觀念測驗</button></div>
+      <div class="entry-examples"><button class="ui-btn" type="button" data-entry="教我一元一次方程式" data-mode="lesson">學習主題</button><button class="ui-btn" type="button" data-entry="考我國中常用英文單字" data-mode="quiz">國中單字測驗</button><button class="ui-btn" type="button" data-entry="測驗國中自然的光合作用觀念" data-mode="quiz">自然觀念測驗</button></div>
       <p id="entry-status" role="status"></p>
-      <div class="study-actions"><button class="btn" type="button" id="entry-mic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>開始說話</span></button><button class="btn primary" id="entry-submit" type="submit">開始講解</button><button class="btn" id="entry-resume" type="button" hidden>繼續上次測驗</button></div>
+      <div class="study-actions"><button class="ui-btn" type="button" id="entry-mic" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>開始說話</span></button><button class="ui-btn ui-main" id="entry-submit" type="submit">開始講解</button><button class="ui-btn" id="entry-resume" type="button" hidden>繼續上次測驗</button></div>
     </form>
   </dialog>
   <dialog class="study-dialog" id="scope-quiz">
-    <form method="dialog" class="study-heading"><h2 id="quiz-title">範圍測驗</h2><button class="btn">關閉</button></form>
+    <form method="dialog" class="study-heading"><h2 id="quiz-title">範圍測驗</h2><button class="ui-btn">關閉</button></form>
     <p id="quiz-scope"></p><p id="quiz-progress" aria-live="polite"></p>
     <section id="quiz-question-panel" hidden>
       <div class="quiz-question" id="quiz-question"></div>
-      <div class="study-actions"><button class="btn" id="quiz-read" type="button">朗讀題目</button><button class="btn" id="quiz-clue" type="button">給我提示</button></div><div id="quiz-hint" hidden></div>
-      <form id="quiz-answer-form"><label for="quiz-answer">你的答案<textarea id="quiz-answer" maxlength="1500" rows="2" required></textarea></label><label>作答語言<select id="quiz-language"><option value="zh-TW">中文</option><option value="en-US">英文</option></select></label><div class="study-actions"><button class="btn" id="quiz-mic" type="button" aria-pressed="false">語音作答</button><button class="btn primary" id="quiz-check" type="submit">提交答案</button></div></form>
+      <div class="study-actions"><button class="ui-btn" id="quiz-read" type="button">朗讀題目</button><button class="ui-btn" id="quiz-clue" type="button">給我提示</button></div><div id="quiz-hint" hidden></div>
+      <form id="quiz-answer-form"><label for="quiz-answer">你的答案<textarea id="quiz-answer" maxlength="1500" rows="2" required></textarea></label><label>作答語言<select id="quiz-language"><option value="zh-TW">中文</option><option value="en-US">英文</option></select></label><div class="study-actions"><button class="ui-btn" id="quiz-mic" type="button" aria-pressed="false">語音作答</button><button class="ui-btn ui-main" id="quiz-check" type="submit">提交答案</button></div></form>
       <p id="quiz-feedback" role="status"></p><div class="quiz-explanation" id="quiz-explanation" hidden></div>
-      <div class="study-actions"><button class="btn primary" id="quiz-next" type="button" hidden>下一題</button></div>
+      <div class="study-actions"><button class="ui-btn ui-main" id="quiz-next" type="button" hidden>下一題</button></div>
     </section>
-    <section id="quiz-summary" hidden><p id="quiz-score"></p><ol id="quiz-results"></ol><div class="study-actions"><button class="btn primary" id="quiz-review" type="button">看複習講解</button><button class="btn" id="quiz-save-retry" type="button" hidden>重新儲存結果</button><button class="btn" id="quiz-again" type="button">再測一次</button></div></section>
-    <p id="quiz-status" role="status"></p><button class="btn" id="quiz-retry" type="button" hidden>重新出題</button>
+    <section id="quiz-summary" hidden><p id="quiz-score"></p><ol id="quiz-results"></ol><div class="study-actions"><button class="ui-btn ui-main" id="quiz-review" type="button">看複習講解</button><button class="ui-btn" id="quiz-save-retry" type="button" hidden>重新儲存結果</button><button class="ui-btn" id="quiz-again" type="button">再測一次</button></div></section>
+    <p id="quiz-status" role="status"></p><button class="ui-btn" id="quiz-retry" type="button" hidden>重新出題</button>
   </dialog>`;
   document.body.append(host);
   const $ = id => document.getElementById(id);
@@ -90,7 +90,6 @@ export function initLearningEntry(bridge) {
     $(status).textContent = task === 'quiz' ? '老師正在依範圍出題…' : '老師正在檢查答案…';
     try {
       const result = await runTask({ task, context, model: bridge.model(), profile: currentSettings(), signal: ac.signal,
-        onLogin: bridge.login,
         log: { kind: task === 'quiz' ? 'practice' : 'check', note: '語音／文字範圍測驗', problem: context.scope || context.problem, question: context.studentAnswer } });
       if (!result || ac.signal.aborted || !$(id).open || requests.get(id) !== ac) return null;
       $(status).textContent = '';

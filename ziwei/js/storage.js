@@ -1,9 +1,13 @@
-// 家人資料與 Claude 的分析只存在這台裝置（各看各的）：用專屬連結的金鑰加密後放 localStorage。
+// 家人資料與 Claude 的分析只存在這台裝置的 localStorage（各看各的），不上傳、不加密：金鑰和密文本來就在同一台裝置，
+// 加密擋不了能打開這支手機的人，而換一條專屬連結就會讓資料打不開。
 // caxer.github.io 上的網站共用同一個網域，名稱加上網站目錄，不會和其他網站的資料混在一起。
-import './link-key.js?v=fe71fab28c2e6dd8';
+// 2026-12-27 以前的資料是用專屬連結的金鑰加密的（…:data）；第一次開啟時解開、換成現在的 …:family，舊的不刪。
+import './link-key.js?v=8d7b8e52d66b9a22';
 
-export const name = () => 'ziwei:' + new URL('./', location.href).pathname + ':data';
-const CONTEXT = 'ziwei/data/v1';
+const at = part => 'ziwei:' + new URL('./', location.href).pathname + ':' + part;
+export const name = () => at('family');
+export const oldName = () => at('data');
+const OLD_CONTEXT = 'ziwei/data/v1';
 export const KEEP = 5; // 保留最近 5 份分析：同一家人可以切換比較，家人或年份改過又改回來時也不必重花一次
 
 export const EMPTY = Object.freeze({ v: 1, members: [], analyses: Object.freeze([]) });
@@ -18,25 +22,44 @@ export function keepAnalyses(analyses) {
     .sort((a, b) => b.at.localeCompare(a.at)).slice(0, KEEP);
 }
 
-/** 讀出這台裝置的資料；沒有資料回傳空的，解不開（換了專屬連結）時 lost 為 true。 */
-export async function load(key) {
-  let box;
-  try { box = localStorage.getItem(name()); } catch { return { data: { ...EMPTY }, lost: false }; }
-  if (!box) return { data: { ...EMPTY }, lost: false };
-  try {
-    const data = JSON.parse(await LinkKey.open(key, JSON.parse(box), CONTEXT));
-    if (data?.v !== 1 || !Array.isArray(data.members)) throw new Error('format');
-    return { data: { ...EMPTY, ...data, analyses: keepAnalyses(data.analyses) }, lost: false };
-  } catch { return { data: { ...EMPTY }, lost: true }; }
+function read(text) {
+  const data = JSON.parse(text);
+  if (data?.v !== 1 || !Array.isArray(data.members)) throw new Error('format');
+  return { ...EMPTY, ...data, analyses: keepAnalyses(data.analyses) };
 }
 
-let saving = Promise.resolve();
-/** 依呼叫順序寫入，舊的不會蓋掉新的；瀏覽器不讓存時回傳 false（這次開著仍可使用）。 */
-export function save(key, data) {
-  const value = { v: 1, members: data.members, analyses: keepAnalyses(data.analyses) };
-  saving = saving.then(async () => {
-    try { localStorage.setItem(name(), JSON.stringify(await LinkKey.seal(key, JSON.stringify(value), CONTEXT))); return true; }
-    catch { return false; }
-  });
-  return saving;
+/** 讀出這台裝置的資料；沒有時回傳 null，讀不懂時丟錯。 */
+export function load() {
+  let text = null;
+  try { text = localStorage.getItem(name()); } catch { /* 瀏覽器不讓讀 */ }
+  return text ? read(text) : null;
+}
+
+/** 存起來並讀回確認；瀏覽器不讓存時回傳 false（這次開著仍可使用）。原本的讀不懂時，先另存成 …:family-unreadable 才寫。 */
+export function save(data) {
+  const text = JSON.stringify({ v: 1, members: data.members, analyses: keepAnalyses(data.analyses) });
+  try {
+    const before = localStorage.getItem(name());
+    if (before) { try { read(before); } catch { localStorage.setItem(at('family-unreadable'), before); } }
+    localStorage.setItem(name(), text);
+    return localStorage.getItem(name()) === text;
+  } catch { return false; }
+}
+
+/** 以前加密的資料搬到哪了：'waiting' 還沒打開過（金鑰不對，有新的金鑰要再試）、'moved' 搬好了、'' 沒記。 */
+export const oldState = () => { try { return localStorage.getItem(at('data-state')) || ''; } catch { return ''; } };
+export function setOldState(value) { try { localStorage.setItem(at('data-state'), value); } catch { /* 不能存：之後用專屬連結開啟時仍會再試 */ } }
+
+/**
+ * 解開以前加密的資料。keys 依序試（網址上的、這台裝置有過的）。
+ * 回傳 { data }；沒有舊資料是 null；有舊資料但每一把都解不開時 data 是 null。只讀：舊資料與記住的金鑰都留著。
+ */
+export async function openOld(keys) {
+  let box = null;
+  try { box = localStorage.getItem(oldName()); } catch { /* 瀏覽器不讓讀 */ }
+  if (!box) return null;
+  for (const key of keys) {
+    try { return { data: read(await LinkKey.open(key, JSON.parse(box), OLD_CONTEXT)) }; } catch { /* 試下一把 */ }
+  }
+  return { data: null };
 }

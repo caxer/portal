@@ -2,86 +2,89 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<!-- 就算哪天出現 XSS，也只能連 Claude API，不能把解開的 API key 送去別處 -->
+<!-- 就算哪天出現 XSS，也只能連 Claude，不能把資料送去別處 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>隨身工具箱</title>
-<meta name="claude:search" content="手機用的小工具入口。四張彩色大卡片連到隨身小老師、圖卡產生器、全家紫微合盤和魔術方塊手冊。圖卡產生器可以打字或用說的，選手機直式或方形、可愛或長輩風格，由 Claude 畫成可以分享的圖片。">
+<meta name="claude:search" content="手機用的小工具入口。五張卡片連到隨身小老師、圖卡產生器、全家紫微合盤、魔術方塊手冊和樂透對獎。圖卡產生器可以打字或用說的，選手機直式或方形、可愛或長輩風格，由 Claude 畫成可以分享的圖片。">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="工具箱">
-<meta name="theme-color" content="#ffd23f">
+<meta name="theme-color" content="#fffcf8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;700;900&display=swap">
+<link rel="stylesheet" href="shared/app.css?v=fdaa07ec34c3de76">
+<script defer src="shared/app.js?v=fdaa07ec34c3de76"></script>
+<script defer src="js/open-guide.js?v=556234cb82a4e1b6"></script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#24130f);--ink:light-dark(#2b1510,#fff1e2);--field:light-dark(#ffd23f,#5a2a12);--main:light-dark(#d93a22,#ff7a5c);--on:light-dark(#fff,#2b1510);--line:light-dark(#d9c3b4,#6b4636);--soft:light-dark(#fff3c9,#3a2018);--dim:light-dark(#6d5248,#d9b8a5)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
-h1{font:400 26px/1.1 Huninn,"Noto Sans TC",sans-serif;margin:0}
-h2{font:400 22px/1.2 Huninn,"Noto Sans TC",sans-serif;margin:0 0 12px}
-.home{max-width:760px;margin:auto;padding:26px 16px 40px}.home h1{font-size:36px;margin:0 0 18px}
-.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.tools a{display:grid;align-content:space-between;border-radius:20px;padding:12px 14px 15px;text-decoration:none;min-height:212px}
-.tools svg{width:100%;display:block}.tools b{font:400 21px/1.2 Huninn,"Noto Sans TC",sans-serif;display:block}.tools span{font-size:14px;line-height:1.4;display:block;margin-top:3px}
-.back{color:inherit;text-decoration:none;display:flex;align-items:center;gap:6px;min-height:44px}
+#out:not([src]){visibility:hidden} /* 圖還沒畫好時不顯示破圖 */
+body{line-height:1.55;overflow-x:clip}
+h2{font:400 22px/1.2 var(--ui-title);margin:0 0 12px}
+.home #locked{margin-bottom:16px}
+.home{max-width:660px;margin:auto;padding:calc(28px + env(safe-area-inset-top)) 16px 40px}.home h1{font:400 34px/1.2 var(--ui-title);margin:0 0 20px}
+.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tools a{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--ui-line);border-radius:var(--ui-card-radius);background:var(--ui-field);color:var(--ui-ink);text-decoration:none}
+.tools svg{width:100%;display:block;padding:14px 12px}
+.tools div{padding:12px 14px 15px}.tools b{font:400 21px/1.25 var(--ui-title);display:block}.tools span{color:var(--ui-dim);font-size:14px;line-height:1.4;display:block;margin-top:3px}
 .app{display:grid;max-width:1080px;margin:auto}
-.stage{background:var(--field);padding:14px 16px 18px;display:grid;gap:12px;justify-items:center;align-content:start}
-.bar{display:flex;justify-content:space-between;align-items:center;width:100%;gap:12px}
+.stage{padding:18px 16px 6px;display:grid;gap:12px;justify-items:center;align-content:start}
 .view{position:relative;display:grid;place-items:center;height:min(46vh,440px);width:100%}
-.view img{position:absolute;inset:0;margin:auto;max-height:100%;max-width:100%;border-radius:10px;box-shadow:0 10px 24px #0003;-webkit-touch-callout:default}
-.busy{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:color-mix(in srgb,var(--field) 88%,transparent);text-align:center;font-weight:700}
-.busy i{width:min(220px,60vw);height:10px;border-radius:9px;background:var(--bg);overflow:hidden}
-.busy b{display:block;height:100%;width:0;background:var(--main);transition:width .4s}
+.view img{position:absolute;inset:0;margin:auto;max-height:100%;max-width:100%;border-radius:12px;box-shadow:0 6px 20px #0002;-webkit-touch-callout:default}
+.busy{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;background:color-mix(in srgb,var(--ui-bg) 88%,transparent);text-align:center;font-weight:700}
+.busy i{width:min(220px,60vw);height:10px;border-radius:9px;background:var(--ui-line);overflow:hidden}
+.busy b{display:block;height:100%;width:0;background:var(--ui-main);transition:width .4s}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .form{padding:18px 16px 40px;display:grid;gap:18px;align-content:start}
-button,textarea,input,select{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:12px;padding:8px 16px;background:var(--soft);cursor:pointer;font-weight:700}
-button.go{background:var(--main);color:var(--on);font-size:19px;min-height:54px;width:100%}
-button:disabled{opacity:.5}
-:focus-visible{outline:3px solid var(--main);outline-offset:2px}
-textarea,input,select{width:100%;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);padding:11px 12px;min-height:44px}
-textarea{resize:vertical;display:block}
+textarea,input,select{font:inherit;color:inherit;width:100%;border:1.5px solid var(--ui-line);border-radius:var(--ui-radius);background:var(--ui-field);padding:11px 12px;min-height:44px}
+textarea{resize:vertical;display:block}::placeholder{color:var(--ui-dim);opacity:1}
+#go{width:100%}
+:focus-visible{outline:3px solid var(--ui-main);outline-offset:2px}
 .say{position:relative}.say textarea{padding-right:66px;min-height:104px}
-.mic{position:absolute;right:9px;top:9px;width:48px;height:48px;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--main);color:var(--on)}
-.mic.on{animation:p 1.1s infinite alternate}@keyframes p{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--main) 35%,transparent)}}
+.mic{position:absolute;right:9px;top:9px;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ui-main);color:var(--ui-on-main);cursor:pointer}
+.mic.on{animation:p 1.1s infinite alternate}@keyframes p{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--ui-main) 35%,transparent)}}
 .chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
-.chips button{flex:none;font-weight:400;border-radius:22px}
+.chips button{flex:none;font-weight:400}
 .ref{display:flex;align-items:center;gap:10px;margin-top:10px}.ref img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}.ref button{flex:none}.ref small{flex:1}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:7px;font-weight:700}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;text-align:center;line-height:1.3;padding:5px 8px}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:1.5px solid var(--ui-line);border-radius:var(--ui-radius);background:var(--ui-field);cursor:pointer;text-align:center;line-height:1.3;padding:5px 8px}
 .seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.seg label:has(:checked){border-color:var(--main);background:var(--soft);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--main)}
-.seg label:has(:focus-visible){outline:3px solid var(--main);outline-offset:2px}
+.seg label:has(:checked){border-color:var(--ui-main);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ui-main)}
+.seg label:has(:focus-visible){outline:3px solid var(--ui-main);outline-offset:2px}
 .seg s{display:block;border:2.5px solid;border-radius:4px;width:24px;height:24px}.seg s.p{width:17px;height:30px}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
-.msg{margin:0;padding:11px 14px;border-radius:12px;background:var(--soft)}.msg:empty{display:none}.msg.bad{outline:2px solid var(--main)}
-small{color:var(--dim);font-size:14px;display:block}
-.past{display:flex;gap:10px;overflow-x:auto;padding:3px 0}.past button{flex:none;padding:0;height:112px;background:none}.past img{height:100%;border-radius:8px;display:block}
-dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(460px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#0008}
+.msg{margin:0;padding:11px 14px;border-radius:var(--ui-radius);background:var(--ui-soft)}.msg:empty{display:none}.msg.bad{color:var(--ui-bad)}
+small{color:var(--ui-dim);font-size:14px;display:block}
+.past{display:flex;gap:10px;overflow-x:auto;padding:3px 0}.past button{flex:none;border:0;padding:0;height:112px;background:none;cursor:pointer}.past img{height:100%;border-radius:8px;display:block}
+dialog{border:0;border-radius:var(--ui-card-radius);background:var(--ui-bg);color:var(--ui-ink);width:min(460px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#0008}
 dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
-a{color:var(--main)}
-@media(min-width:760px){.app{grid-template-columns:1fr 1fr;min-height:100vh}.view{height:min(68vh,640px)}.form{padding:22px 28px}}
+@media(max-width:359px){.tools div{padding:10px 10px 12px}.tools b{font-size:18px}.tools span{font-size:13px}}
+@media(min-width:760px){.tools{grid-template-columns:repeat(3,minmax(0,1fr))}.app{grid-template-columns:1fr 1fr}.view{height:min(68vh,640px)}.stage,.form{padding:24px 28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="js/app.js?v=d150de14f88b3b2c">
-<link rel="modulepreload" href="js/tools.js?v=d150de14f88b3b2c">
+<link rel="modulepreload" href="js/app.js?v=556234cb82a4e1b6">
+<link rel="modulepreload" href="js/tools.js?v=556234cb82a4e1b6">
 </head>
 <body>
-<main class="home" id="home"><h1>隨身工具箱</h1><nav class="tools" id="tools" aria-label="工具"></nav></main>
-<main class="app" id="cards-view" hidden>
+<main class="home" id="home"><h1>隨身工具箱</h1><div id="locked" hidden></div><nav class="tools" id="tools" aria-label="工具"></nav></main>
+<div id="cards-view" hidden>
+<header class="ui-bar">
+  <a class="ui-back" href="#home" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+  <span class="ui-mark" style="--ui-mark:#efbf45" aria-hidden="true"></span>
+  <h1 class="ui-name">圖卡產生器</h1>
+  <button class="ui-btn" id="openset" type="button">設定</button>
+</header>
+<main class="app">
 <section class="stage" aria-label="圖卡預覽">
-  <div class="bar"><a class="back" href="#home" aria-label="回到工具箱"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg><h1>圖卡產生器</h1></a><button id="openset" type="button">設定</button></div>
-  <div class="view"><img id="out" alt="目前的圖卡"><div class="busy" id="busy" hidden><span id="stat" role="status"></span><i><b id="prog"></b></i><button id="stop" type="button">取消</button></div></div>
-  <div class="row"><button id="share" type="button">分享或存圖</button><button id="edit" type="button">改字</button></div>
+  <div class="view"><img id="out" alt="目前的圖卡"><div class="busy" id="busy" hidden><span id="stat" role="status"></span><i><b id="prog"></b></i><button class="ui-btn" id="stop" type="button">取消</button></div></div>
+  <div class="row"><button class="ui-btn" id="share" type="button">分享或存圖</button><button class="ui-btn" id="edit" type="button">改字</button></div>
   <small id="hint">也可以長按圖片儲存</small>
 </section>
 <section class="form">
+  <div id="cards-locked" hidden></div>
   <div id="editor" hidden class="form" style="padding:0">
     <label class="f">大字<input id="e-title" autocomplete="off"></label>
     <label class="f">小字<textarea id="e-body" rows="3"></textarea></label>
@@ -92,7 +95,7 @@ a{color:var(--main)}
     <div class="say"><textarea id="say" rows="3" placeholder="例如：天氣變冷了，提醒大家多穿衣服"></textarea>
     <button class="mic" id="mic" type="button" aria-label="用說的" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     <div class="chips" id="chips"></div>
-    <div class="ref" id="refrow"><img id="refimg" alt="參考圖" hidden><button id="refadd" type="button">加參考圖</button><button id="refdel" type="button" hidden>拿掉</button><small id="refnote">選照片或拍一張，照它的樣子重新畫</small></div>
+    <div class="ref" id="refrow"><img id="refimg" alt="參考圖" hidden><button class="ui-btn" id="refadd" type="button">加參考圖</button><button class="ui-btn" id="refdel" type="button" hidden>拿掉</button><small id="refnote">選照片或拍一張，照它的樣子重新畫</small></div>
     <input type="file" id="reffile" accept="image/*" aria-label="參考圖檔案" hidden>
   </div>
   <fieldset><legend>大小</legend><div class="seg">
@@ -104,24 +107,17 @@ a{color:var(--main)}
   <fieldset><legend>卡片上的字</legend><div class="seg">
     <label><input type="radio" name="words" id="words-a" value="write" checked>幫我寫</label>
     <label><input type="radio" name="words" id="words-v" value="exact">照我打的</label></div></fieldset>
-  <button class="go" id="go" type="button">產生圖卡</button>
+  <button class="ui-btn ui-main" id="go" type="button">產生圖卡</button>
   <p class="msg" id="msg" role="alert"></p>
   <div><h2>做過的圖卡</h2><div class="past" id="past"></div><small id="pastnote"></small></div>
 </section>
 </main>
+</div>
 <dialog id="set"><form method="dialog">
   <h2>設定</h2>
   <label class="f">畫圖的模型<select id="model"><option value="claude-opus-5-6">Claude Opus 5.6（畫得較細）</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6（單價一半）</option></select></label>
-  <small>和小老師共用同一把 API key，費用算在同一個帳戶。</small>
-  <button class="go" id="saveset" value="ok">完成</button>
+  <button class="ui-btn" id="saveset" value="ok">完成</button>
 </form></dialog>
-<dialog id="login"><form method="dialog">
-  <h2>先用小老師的專屬連結開啟</h2>
-  <p style="margin:0">複製小老師的專屬連結，再按下面的按鈕。這台裝置只要做一次。</p>
-  <button class="go" id="paste" type="button">貼上專屬連結</button>
-  <p class="msg bad" id="loginmsg" role="alert"></p>
-  <button value="cancel">先不要</button>
-</form></dialog>
-<script type="module" src="js/app.js?v=d150de14f88b3b2c"></script>
+<script type="module" src="js/app.js?v=556234cb82a4e1b6"></script>
 </body>
 </html>

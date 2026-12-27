@@ -1,5 +1,5 @@
 // 隨身小老師：拍照、選題，Claude 解完以後用黑板動畫一步一步講解，還可以追問。
-import { loggedIn, unlockWithKey, currentSecrets, listProblems, solve, followUp, EFFORT, modelInfo, initializeLocalSession, isLocalSession } from './ai.js';
+import { aiReady, notReady, listProblems, solve, followUp, EFFORT, modelInfo, initializeLocalSession, isLocalSession } from './ai.js';
 import { logEvent, flushLogWrites, resumeLogEvents } from './logger.js';
 import { lessonFromText, normalizeFigure, normalizeHead, normalizeLesson, normalizeStep, scanPartial } from './lesson.js';
 import { Player } from './player.js';
@@ -14,28 +14,25 @@ import { CONTENT_KINDS, contentKind } from './learning.js';
 import { initLearningEntry } from './learning-entry.js';
 import { canListen, listen, isListening, stopListening } from './listen.js';
 import { initSiteUpdate } from './site-update.js';
-import { initLoginScreen } from './login-screen.js';
+import { state as access, unlock, secrets, lockNotice } from './unlock.js';
 import './open-guide.js';
-import { moveHere } from './moved-data.js';
 
 initSiteUpdate({ beforeRefresh: flushLogWrites });
 
-// 網頁字型的樣式表有 170KB，寫在 head 會讓整頁空白等它。先當成列印用的載入，好了才套用：
+// 黑板的字型：粉筆字，和黑板小按鈕用的 Noto 500（其他字重由 ../shared/app.js 載入）。寫在 head 會讓整頁空白等它，先當成列印用的載入，好了才套用：
 // iPhone 連程式後加的樣式表也會等，只有不適用螢幕的不等。
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', media: 'print', onload() { this.onload = null; this.media = 'all'; },
-  href: 'https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap' }));
+  href: 'https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@500&display=swap' }));
 
 const $ = id => document.getElementById(id);
-const loginScreen = initLoginScreen($('login'), { onKey: key => openWithKey(key, true) });
 const PREF_KEY = 'scan-solver.prefs';
 const prefs = (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch { return {}; } })();
 const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch { /* 沒有儲存空間 */ } };
 
 const player = new Player({ svg: $('b-fig'), notes: $('b-notes'), caption: $('b-caption'), body: $('b-body') });
 
-// session：ok 已用專屬連結解開 API key；login 要用專屬連結開啟
-let session = { ok: false, login: true };
-let authBusy = false;
+let ready = false;  // 解鎖了、設定也讀到了，可以用 AI（本機還沒設定 API key 時一直是 false）
+let opening = true; // 還在解鎖或讀設定，還不知道能不能用
 let choice = currentSettings().model;
 addEventListener('scan-solver-settings', () => { choice = currentSettings().model; });
 let current = null; // 黑板上的題目：{ lesson, source }
@@ -152,7 +149,9 @@ function preparePlayback() { setAnswerOnly(false); hideOverlays(); }
 function renderFloatingControls() {
   $('open-tools').hidden = !current?.lesson || pickFor !== null;
   $('open-tools').disabled = Boolean(job);
-  $('app').dataset.controls = String(pickFor === null && !ask.open && Boolean(current || speech.issue || speech.testing));
+  const controls = pickFor === null && !ask.open && Boolean(current || speech.issue || speech.testing);
+  $('app').dataset.controls = String(controls);
+  $('shoot').classList.toggle('ui-main', !controls); // 一個畫面只有一個主按鈕：有播放鍵時是播放鍵
   $('app').dataset.lesson = String(Boolean(current));
 }
 $('b-problem').addEventListener('click', () => { if (fold !== null) { fold = !fold; scheduleFit(); } });
@@ -287,21 +286,16 @@ async function showLesson(lesson, { tag = '', autoplay = true } = {}) {
 
 /* ---------- 解題 ---------- */
 
-const notReady = () => requireLogin();
-
-// API key 失效或還沒登入：顯示專屬連結登入卡。「複習」等視窗不在 #app 裡，不收掉會蓋住登入卡、還能操作。
-function requireLogin(message = '') {
-  if (authBusy) { studyUI.notice('正在開啟…'); return; } // 金鑰還在解：解不開才換登入卡
-  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
-  player.pause();
-  session = { ok: false, login: true };
-  renderSession();
-  loginScreen.show(message);
+const OPENING = '正在開啟…';
+/** 可以用 AI 就回傳 true；不行時說明原因。 */
+function canAsk() {
+  if (!ready) studyUI.notice(opening ? OPENING : notReady());
+  return ready;
 }
 
 // source：{ blob, thumb, note, which, kind, problems, photoId }；which 是同題號時用來分辨的題目開頭，problems 是這張照片的清單（一起存進「複習」，重播後還能選別題）
 async function startSolve(source) {
-  if (!session.ok) { notReady(); return; }
+  if (!canAsk()) return;
   listJob?.abort(); listJob = null; hidePick();
   closeAsk();
   hiddenLesson = false;
@@ -351,7 +345,7 @@ async function startSolve(source) {
     setStatus(`${doing}…${Math.round((Date.now() - started) / 1000)} 秒`, true);
   };
   // 使用紀錄：結束（完成、失敗、停止）時寫一筆，不收集位置。金鑰先取好：API key 失效時會被清掉，這筆仍要寫得進去。
-  const started = Date.now(), keys = currentSecrets();
+  const started = Date.now();
   const clock = setInterval(showWait, 1000);
   let streamed = '', outcome = { status: 'cancelled' };
   try {
@@ -404,13 +398,11 @@ async function startSolve(source) {
     if (e.name !== 'AbortError') outcome = { ...outcome, status: 'error', error: e.message, code: e.code || '', usage: e.usage || outcome.usage, usedModel: e.model || outcome.usedModel };
     if (job !== me || e.name === 'AbortError') return;
     setStatus('');
-    if (e.code === 'login') requireLogin(e.message);
     // refused：Claude 收回了已經寫的內容，黑板也要清掉
     if (player.total > 0 && !answerOnly && e.code !== 'refused') {
       // 講到一半斷線：留下已經寫的步驟，狀態列給「重新講解」
       player.finish();
-      setStatus(`${me.name} 中途停了：${e.message}`, false, e.code !== 'login');
-      if (e.code === 'login') setTimeout(() => { if (!job) setStatus(''); }, 8000);
+      setStatus(`${me.name} 中途停了：${e.message}`, false, true);
     } else {
       await player.pause();
       if (e.code === 'refused') {
@@ -418,12 +410,12 @@ async function startSolve(source) {
         showHead({ title: '講解失敗', tag: source.note, photo: source });
       }
       player.finish();
-      showError('講解失敗', e.message, { retry: e.code !== 'login' });
+      showError('講解失敗', e.message, { retry: true });
     }
   } finally {
     clearInterval(clock);
     if (job === me) job = null;
-    logEvent(keys, { kind: 'solve', eventId: me.eventId, photoId: source.photoId, note: source.note || '', model: modelInfo(me.model).label, effort: EFFORT,
+    logEvent({ kind: 'solve', eventId: me.eventId, photoId: source.photoId, note: source.note || '', model: modelInfo(me.model).label, effort: EFFORT,
       ...outcome, problem: source.text || '', correction: source.correction || '', text: streamed, ms: Date.now() - started });
   }
 }
@@ -471,7 +463,7 @@ let listJob = null;
 
 // 先請 Claude 列出照片裡的題目，在黑板上讓人點；只有一題就直接解
 async function listAndPick(blob, thumb) {
-  if (!session.ok) { notReady(); return; }
+  if (!canAsk()) return;
   loadMath();
   listJob?.abort();
   const ac = (listJob = new AbortController());
@@ -480,7 +472,7 @@ async function listAndPick(blob, thumb) {
   photos.set(id, p);
   showPick(id);
   scrollToBoard();
-  const started = Date.now(), model = choice, keys = currentSecrets();
+  const started = Date.now(), model = choice;
   let status = 'cancelled';
   try {
     Object.assign(p, await listProblems({ image: blob, model, signal: ac.signal }));
@@ -489,7 +481,6 @@ async function listAndPick(blob, thumb) {
   } catch (e) {
     if (e.name === 'AbortError') return;
     status = 'error';
-    if (e.code === 'login') requireLogin(e.message);
     // 斷線、Claude 忙這類失敗和「辨識出 0 題」分開：照片還在記憶體，可以直接再試。
     p.failed = true;
     p.problems = [];
@@ -499,7 +490,7 @@ async function listAndPick(blob, thumb) {
     p.listing = false;
     if (listJob === ac) listJob = null;
     // 使用紀錄：照片只在列題時存一次，解題紀錄用 photoId 對回來
-    logEvent(keys, { kind: 'list', photoId: id, photo: blob, model: modelInfo(model).label, effort: EFFORT, status,
+    logEvent({ kind: 'list', photoId: id, photo: blob, model: modelInfo(model).label, effort: EFFORT, status,
       usedModel: p.model || '', usage: p.usage, problems: p.problems || [], error: p.error, ms: Date.now() - started });
   }
   if (pickFor !== id) return;
@@ -697,7 +688,7 @@ async function sendAsk(text) {
   if (!question || ask.ac || !current?.lesson || !current.source) return;
   // 收音中按送出：先停掉，辨識結束時才不會再送一次。
   if (isListening('ask')) stopListening();
-  if (!session.ok) { closeAsk(); requireLogin(); return; }
+  if (!canAsk()) return;
   speech.cancel(); // 上一個回答還在念就先停，兩個回答才不會交錯著念
   const { source, lesson } = current;
   const history = ask.turns.filter(t => t.status === 'done').map(t => ({ q: t.q, a: t.a }));
@@ -708,7 +699,7 @@ async function sendAsk(text) {
   const ac = (ask.ac = new AbortController());
   renderAsk();
   renderAskForm();
-  const started = Date.now(), model = choice, step = player.viewing, keys = currentSecrets();
+  const started = Date.now(), model = choice, step = player.viewing;
   let used = '', usage;
   try {
     const r = await followUp({ image: source.blob, sourceText: source.text, lesson, history, question, model, profile: studyProfile(), step, signal: ac.signal,
@@ -728,7 +719,6 @@ async function sendAsk(text) {
     turn.error = e.name === 'AbortError' ? '已停止。' : e.message;
     if (e.code === 'refused') turn.a = '';
     if (ask.turns.includes(turn)) renderAsk();
-    if (e.code === 'login') { closeAsk(); requireLogin(e.message); }
   } finally {
     if (ask.ac === ac) ask.ac = null;
     // 沒問成：問題放回輸入欄，不用重打
@@ -738,7 +728,7 @@ async function sendAsk(text) {
       const turns = ask.turns.map(({ q, a, status, error }) => ({ q, a, status, error }));
       library.update(current.id, { turns }).catch(e => studyUI.notice(e.message));
     }
-    logEvent(keys, { kind: 'ask', photoId: source.photoId, note: source.note || '', title: lesson.title || '', question, text: turn.a,
+    logEvent({ kind: 'ask', photoId: source.photoId, note: source.note || '', title: lesson.title || '', question, text: turn.a,
       model: modelInfo(model).label, effort: EFFORT, usedModel: used, usage, step, status: turn.status, error: turn.error || '', ms: Date.now() - started });
   }
 }
@@ -783,74 +773,10 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('click', () => { if (player.voice && !document.querySelector('dialog[open]')) speech.unlock(); });
 
-/* ---------- 登入與模型 ---------- */
-
-function renderSession() {
-  $('app').hidden = session.login;
-  const local = isLocalSession();
-  $('login-title').textContent = local ? '本機尚未設定' : '用專屬連結開啟';
-  $('login-hint').hidden = !local;
-  $('login-paste').hidden = local;
-  const admin = $('open-admin'), localTools = $('login-local-tools');
-  if (admin) {
-    admin.hidden = !local;
-    localTools.hidden = !local || !session.login;
-    (local && session.login ? localTools : document.querySelector('.photo-actions')).append(admin);
-  }
-  loginScreen.render({ visible: session.login, busy: authBusy });
-  for (const id of ['shoot', 'album', 'voice-entry']) $(id).disabled = !session.ok;
-}
-
-function setAuthBusy(busy) {
-  authBusy = busy;
-  loginScreen.render({ busy });
-}
-
-// 只有新開專屬連結（這台裝置第一次登入）才記一筆登入紀錄。
-async function finishLogin(fresh) {
-  const settings = refreshSettings({ local: isLocalSession(), secrets: currentSecrets() });
-  if (!settingsKnown) await settings; // 這台裝置還沒讀過設定才等；之後先用上次的，讀到再換
-  session = { ok: true, login: false };
-  void resumeLogEvents();
-  if (fresh) logEvent(currentSecrets(), { kind: 'login' });
-  loginScreen.show('');
-  renderSession();
-  hideError();
-}
-
-// 網址帶來或貼上的金鑰（fresh）解開後才記住；裝置記住的金鑰被撤銷時會清掉。
-// 連不到網站（code: 'offline'）時記下這把金鑰，網路恢復或回到畫面時自動再開一次；
-// 用同一把而不是 LinkKey.current()：第一次點連結就離線時，金鑰已從網址拿掉、也還沒記住。
-let retryKey = null;
-async function openWithKey(key, fresh) {
-  if (authBusy) return;
-  setAuthBusy(true);
-  try {
-    const { saved } = await unlockWithKey(key, { fresh });
-    retryKey = null;
-    await finishLogin(fresh);
-    if (!saved) studyUI.notice('這個瀏覽器無法記住登入，下次仍需用專屬連結開啟。');
-  } catch (error) {
-    retryKey = error.code === 'offline' ? { key, fresh } : null;
-    authBusy = false;
-    requireLogin(error.message);
-  } finally { setAuthBusy(false); }
-}
-
-function retryOpen() {
-  if (!retryKey || session.ok || document.visibilityState === 'hidden') return;
-  const { key, fresh } = retryKey;
-  openWithKey(key, fresh).then(() => { if (session.ok) OpenGuide.afterLogin({ fresh }); });
-}
-addEventListener('online', retryOpen);
-addEventListener('pageshow', retryOpen);
-document.addEventListener('visibilitychange', retryOpen);
-
-
 /* ---------- 題庫與學習工具 ---------- */
 const editPhoto = createPhotoEditor();
 const studyUI = initStudyUI({
-  current: () => current, busy: () => Boolean(job), model: () => choice, login: requireLogin,
+  current: () => current, busy: () => Boolean(job), model: () => choice,
   pause: () => { closeAsk({ keep: true }); player.pause(); }, solve: startSolve,
   async restore(record) {
     await showLesson(normalizeLesson(record.lesson), { autoplay: false });
@@ -873,8 +799,7 @@ const studyUI = initStudyUI({
   },
 });
 const entryBridge = {
-  ready: () => { if (session.ok) return true; requireLogin(); return false; },
-  login: requireLogin, model: () => choice,
+  ready: canAsk, model: () => choice,
   pause: () => {
     closeAsk(); listJob?.abort(); listJob = null; hidePick();
     const interrupted = Boolean(job); job?.ac.abort(); job = null;
@@ -894,31 +819,54 @@ for (const id of ['t-play', 't-prev', 't-next', 't-answer', 'b-again', 't-ask'])
 
 /* ---------- 開始 ---------- */
 
+function setReady(value) {
+  ready = value;
+  for (const id of ['shoot', 'album', 'voice-entry']) $(id).disabled = !ready;
+}
+
+// 拖過 2 秒才說「正在開啟…」；開好或確定開不了就收掉，不動別的訊息。
+let slow = 0;
+function setOpening(value) {
+  opening = value;
+  if (value) { slow ||= setInterval(() => studyUI.notice(OPENING), 2000); return; }
+  clearInterval(slow); slow = 0;
+  if ($('study-notice').textContent === OPENING) studyUI.notice('');
+}
+
+// 解鎖後才能用 AI。連不到網站、在別的分頁解鎖時，unlock.js 會自己再試，成功就走到這裡，不必重新整理。
+let finishing = null;
+async function finishUnlock() {
+  const { fresh } = access, settings = refreshSettings({ secrets: secrets() });
+  if (!settingsKnown) await settings; // 這台裝置還沒讀過設定才等；之後先用上次的，讀到再換
+  setReady(true); setOpening(false);
+  void resumeLogEvents();
+  if (fresh) logEvent({ kind: 'login' }); // 這台裝置新開了連結才記一筆
+  OpenGuide.afterLogin({ fresh }); // 提示加到主畫面
+}
+function onUnlockChange() {
+  if (ready || finishing) return;
+  if (access.ok) finishing = finishUnlock();
+  else setOpening(access.busy);
+}
+
 async function init() {
-  $('shoot').disabled = $('album').disabled = $('voice-entry').disabled = true;
+  setReady(false);
   await initializeLocalSession();
-  if ($('open-admin')) $('open-admin').hidden = !isLocalSession();
+  const local = isLocalSession();
+  if ($('open-admin')) $('open-admin').hidden = !local;
   await resumeLogEvents();
-  // 本機未設定 API key 時仍可開管理頁；要用 AI 時才顯示設定提示。
-  showHead({ title: '隨身小老師', problem: isLocalSession() && !loggedIn() ? '本機未設定，請在電腦執行 npm run setup。' : '拍照、相簿或語音開始學習；也可以說「考我國中常用單字」。' });
-  if (isLocalSession()) {
-    await refreshSettings({ local: true });
-    session = { ok: loggedIn(), login: false };
-    renderSession();
+  // 本機未設定 API key 時仍可開管理頁。
+  showHead({ title: '隨身小老師', problem: local && !aiReady() ? '本機未設定，請在電腦執行 npm run setup。' : '拍照、相簿或語音開始學習；也可以說「考我國中常用單字」。' });
+  let opened;
+  if (local) {
+    await refreshSettings({ local });
+    setReady(aiReady()); setOpening(false);
   } else {
-    await moveHere(); // 舊網址 /teacher/ 記住的登入
-    // LINE 等內建瀏覽器帶著連結開啟：先請使用者改用瀏覽器，選「先在這裡使用」才讀金鑰。
+    // LINE 等內建瀏覽器帶著專屬連結開啟：先請使用者改用瀏覽器，選「先在這裡使用」才讀金鑰。
     await OpenGuide.gate();
-    let found = null;
-    try { found = await LinkKey.current(); }
-    catch (error) { requireLogin(error.message); }
-    // 這台裝置記得金鑰：先畫主畫面（拍照等按鈕解開才能按），解不開再換登入卡
-    session = { ok: false, login: !found || found.fresh };
-    renderSession();
-    const slow = !session.login && setInterval(() => studyUI.notice('正在開啟…'), 2000);
-    if (found) await openWithKey(found.key, found.fresh);
-    if (slow) { clearInterval(slow); studyUI.notice(''); }
-    if (session.ok) OpenGuide.afterLogin({ fresh: !!found?.fresh });
+    lockNotice($('lock-notice'), 'teacher', '拍照解題要先解鎖一次。');
+    addEventListener('unlockchange', onUnlockChange);
+    opened = unlock().then(() => finishing);
   }
   // 字型和數學式（第一次遇到才載入）好了再量一次字寬
   mathReady.then(() => player.refresh());
@@ -929,7 +877,8 @@ async function init() {
     if (record) await studyUI.restore(record);
     else studyUI.notice('這個瀏覽器找不到該題，請從題庫選取。');
   }
-  // 測試用入口只在登入狀態與初始畫面就緒後提供。
+  await opened;
+  // 測試用入口只在解鎖結果與初始畫面就緒後提供。
   if (/^#test(?:[=&]|$)/.test(location.hash)) window.__ss = { player, speech, showLesson, normalizeLesson,
     showTestPick: problems => { const id = 'test-pick'; photos.set(id, { listing: false, problems, thumb: '' }); showPick(id); } };
 }
@@ -942,7 +891,7 @@ $('open-admin')?.addEventListener('click', async e => {
   catch { studyUI.notice('紀錄尚未保存，請稍後再開啟管理頁。'); }
 });
 
-addEventListener('focus', () => { if (session.ok && !job && !ask.ac) refreshSettings({ local: isLocalSession(), secrets: currentSecrets() }); });
+addEventListener('focus', () => { if (ready && !job && !ask.ac) refreshSettings({ local: isLocalSession(), secrets: secrets() }); });
 
 // 依可見視窗量測完整內容，縮小圖文而不裁切；完整解答不縮小。
 let fitFrame = 0;
