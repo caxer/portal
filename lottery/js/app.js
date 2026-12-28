@@ -1,11 +1,11 @@
 // 樂透對獎：下期與建議號碼、選號、存在這台裝置、對台灣彩券的開獎資料。文字一律用 textContent。
-import { GAMES } from './games.js?v=e1343154bf06d762';
-import { anyPrize, odds } from './odds.js?v=e1343154bf06d762';
-import { fetchDraws, monthsBack, monthsFor, nextDraw, taipeiDay } from './draws.js?v=e1343154bf06d762';
-import { MAX_LUCKY, NEEDS_DRAWS, PLANS, RECENT as SPAN, recentDraws, suggestPlan } from './plans.js?v=e1343154bf06d762';
-import { POPULARITY } from './popularity-data.js?v=e1343154bf06d762';
-import { check } from './check.js?v=e1343154bf06d762';
-import * as store from './store.js?v=e1343154bf06d762';
+import { GAMES } from './games.js?v=c3fa6b5318f2374d';
+import { anyPrize, need, odds, percent } from './odds.js?v=c3fa6b5318f2374d';
+import { fetchDraws, monthsBack, monthsFor, nextDraw, taipeiDay } from './draws.js?v=c3fa6b5318f2374d';
+import { MAX_LUCKY, NEEDS_DRAWS, PLANS, RECENT as SPAN, recentDraws, suggestPlan } from './plans.js?v=c3fa6b5318f2374d';
+import { POPULARITY } from './popularity-data.js?v=c3fa6b5318f2374d';
+import { check } from './check.js?v=c3fa6b5318f2374d';
+import * as store from './store.js?v=c3fa6b5318f2374d';
 
 const RECENT = 10; // 可以選的已開獎期數
 const SHOWN = 3; // 我的號碼先顯示幾組
@@ -95,12 +95,22 @@ function renderLucky() {
   for (const button of $('lucky-extra-grid').children) button.setAttribute('aria-pressed', lucky.extra === Number(button.dataset.n));
 }
 
+/** 只跟彩券種類有關：換方案、換號碼都不會變。 */
+function renderOdds() {
+  const any = anyPrize(game);
+  $('plan-any').textContent = odds(any); $('plan-top').textContent = odds(game.tiers[0].p);
+  $('odds-any').textContent = `${odds(any)}（${percent(any)}）`;
+  $('odds-rows').replaceChildren(...game.tiers.map(t => {
+    const name = el('th', '', t.name); name.scope = 'row';
+    return el('tr', '', name, el('td', '', need(game, t)), el('td', '', odds(t.p)));
+  }));
+}
+
 function renderSuggested() {
   const { suggested, plan } = now();
   renderPlans(); renderLucky();
   $('suggested').replaceChildren(suggested ? balls(game, suggested) : el('p', '', plan === 'lucky' ? '先在下面選幸運號碼。' : `讀取最近 ${SPAN} 期…`));
   $('another').disabled = $('use').disabled = !suggested;
-  $('chance').textContent = odds(anyPrize(game));
 }
 
 /** 換了一期或換了方案就換一組；讀不到期別時先用上次那組。還不能產生時 suggested 是 null。 */
@@ -301,7 +311,7 @@ function show(id) {
   $('panel').setAttribute('aria-labelledby', `tab-${id}`);
   say('');
   if (!now().suggested) refreshSuggested(game);
-  renderGrid();
+  renderGrid(); renderOdds();
   $('lucky').open = !now().lucky.main.length;
   if (now().status !== 'error' && fresh()) render(); else load(game);
 }

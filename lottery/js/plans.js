@@ -1,6 +1,6 @@
 // 建議號碼的六個方案：只影響怎麼挑，每組號碼中獎機率都一樣。只有網頁用；少人選的算法在 pick.js。
-import { sample } from './math.js?v=e1343154bf06d762';
-import { suggest } from './pick.js?v=e1343154bf06d762';
+import { sample } from './math.js?v=c3fa6b5318f2374d';
+import { suggest } from './pick.js?v=c3fa6b5318f2374d';
 
 export const RECENT = 50; // 近期常開、很久沒開看最近幾期
 export const POOL = 12, POOL_EXTRA = 3; // 從排在前面的幾個裡抽；威力彩第二區另外算
@@ -8,7 +8,7 @@ export const MAX_LUCKY = 5;
 export const NEEDS_DRAWS = new Set(['hot', 'cold']);
 
 export const PLANS = {
-  few: { name: '少人選', note: '從較少人買的組合裡抽，中頭獎時較少人分。' },
+  few: { name: '少人選', note: '從較少人買的組合裡抽，只影響中頭獎時幾個人分。' },
   random: { name: '全部隨機', note: '每個號碼機會相同，和電腦選號一樣。' },
   hot: { name: '近期常開', note: `從最近 ${RECENT} 期開出較多次的 ${POOL} 個號碼裡抽。` },
   cold: { name: '很久沒開', note: `從最久沒開出的 ${POOL} 個號碼裡抽。` },

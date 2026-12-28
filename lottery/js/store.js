@@ -1,6 +1,6 @@
 // 只存在這台裝置：整個網域共用 localStorage，鍵名一律 lottery. 開頭。讀到壞掉的內容就略過那一筆。
-import { GAMES } from './games.js?v=e1343154bf06d762';
-import { MAX_LUCKY, PLANS } from './plans.js?v=e1343154bf06d762';
+import { GAMES } from './games.js?v=c3fa6b5318f2374d';
+import { MAX_LUCKY, PLANS } from './plans.js?v=c3fa6b5318f2374d';
 
 const TICKETS = 'lottery.tickets', GAME = 'lottery.game', SUGGESTED = 'lottery.suggested', PLAN = 'lottery.plan', LUCKY = 'lottery.lucky';
 export const MAX_TICKETS = 20;

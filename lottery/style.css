@@ -31,6 +31,10 @@ p { margin: 0; line-height: 1.6; text-wrap: pretty }
 .plan :checked + span { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
 .plan :disabled + span { border-style: dashed; background: none; color: var(--ui-dim); font-weight: 400; cursor: default }
 .plan :focus-visible + span { outline: 3px solid var(--ui-main); outline-offset: 2px }
+/* 每個方案都看得到同一組數字，位置不隨方案變 */
+.same { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--ui-radius); background: var(--ui-soft); font-size: 15px }
+.same .source { min-width: 44px; justify-content: center; color: var(--ui-ink) }
+.same b, .odds strong { white-space: nowrap; font-variant-numeric: tabular-nums }
 #plan-note { margin: 8px 0 14px }
 #plan-note .ui-btn { margin-top: 8px }
 #lucky { margin-top: 8px }
@@ -79,6 +83,14 @@ select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var
 #message { min-height: 26px; margin-top: 6px }
 .num:focus-visible, select:focus-visible, summary:focus-visible, .source:focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
 
+/* 中獎機率 */
+.odds .any { margin: 4px 0 8px }
+.odds .any strong { color: var(--ui-main); font-size: 18px }
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4 }
+th, td { padding: 7px 4px; border-bottom: 1px solid var(--ui-line); text-align: left; white-space: nowrap }
+thead th { color: var(--ui-dim); font-size: 14px; font-weight: 400 }
+th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums }
+
 @media (max-width: 359px) {
   .ticket .balls { gap: 4px }
   .ticket .ball { font-size: 15px }
@@ -87,4 +99,5 @@ select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var
 @media (min-width: 440px) { #extra-grid { grid-template-columns: repeat(8, 44px); gap: 6px } }
 @media (min-width: 800px) {
   main { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; padding-top: 24px }
+  .side { grid-row: span 2 }
 }

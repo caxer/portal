@@ -1,6 +1,6 @@
 // 網頁和命令列（lib/games.mjs）共用這一份。
 // 兩種彩券的規則：號碼範圍、每注價格、開獎日、各獎級的中獎條件與機率、台彩 API 的欄位名稱。
-import { comb } from './math.js?v=e1343154bf06d762';
+import { comb } from './math.js?v=c3fa6b5318f2374d';
 
 // 每個獎級：k 是中幾個一般號碼；s 是有沒有也中特別號（大樂透）或第二區（威力彩），null 表示不論
 const tier = (key, name, k, s) => ({ key, name, k, s });

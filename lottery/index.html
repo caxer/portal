@@ -12,19 +12,19 @@
 <title>樂透對獎</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
-<link rel="stylesheet" href="style.css?v=e1343154bf06d762">
+<link rel="stylesheet" href="style.css?v=c3fa6b5318f2374d">
 <script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
-<script type="module" src="js/app.js?v=e1343154bf06d762"></script>
-<link rel="modulepreload" href="js/app.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/games.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/odds.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/draws.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/plans.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/popularity-data.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/check.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/store.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/math.js?v=e1343154bf06d762">
-<link rel="modulepreload" href="js/pick.js?v=e1343154bf06d762">
+<script type="module" src="js/app.js?v=c3fa6b5318f2374d"></script>
+<link rel="modulepreload" href="js/app.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/games.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/odds.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/draws.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/plans.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/popularity-data.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/check.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/store.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/math.js?v=c3fa6b5318f2374d">
+<link rel="modulepreload" href="js/pick.js?v=c3fa6b5318f2374d">
 </head>
 <body>
 <header class="ui-bar">
@@ -45,6 +45,10 @@
       <div class="card">
         <p class="label" id="plans-title">建議號碼</p>
         <div class="plans" id="plans" role="radiogroup" aria-labelledby="plans-title"></div>
+        <div class="same">
+          <p><strong>六個方案機率都一樣</strong><br>任何獎 <b id="plan-any"></b>　頭獎 <b id="plan-top"></b></p>
+          <a class="source" href="#odds-title">各獎項</a>
+        </div>
         <div id="plan-note" class="small" aria-live="polite"></div>
         <div id="suggested"></div>
         <div class="row">
@@ -59,8 +63,6 @@
             <div class="grid" id="lucky-extra-grid" role="group" aria-labelledby="lucky-extra-label"></div>
           </div>
         </details>
-        <p class="small">每組號碼中獎機率都一樣，方案只影響怎麼挑。</p>
-        <p class="small">一注中任何獎的機率：<span id="chance"></span></p>
       </div>
     </section>
 
@@ -91,6 +93,15 @@
     <button type="button" class="ui-btn ui-main" id="save">存起來對獎</button>
     <p id="message" role="status"></p>
     <p class="small">號碼只存在這台裝置。購買限滿 18 歲。</p>
+  </section>
+
+  <section class="odds" aria-labelledby="odds-title">
+    <h2 id="odds-title">中獎機率</h2>
+    <p class="any">買一注，中任何獎 <strong id="odds-any"></strong></p>
+    <table aria-labelledby="odds-title">
+      <thead><tr><th scope="col">獎項</th><th scope="col">對中</th><th scope="col">機率</th></tr></thead>
+      <tbody id="odds-rows"></tbody>
+    </table>
   </section>
 </main>
 </body>

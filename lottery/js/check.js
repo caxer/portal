@@ -1,5 +1,5 @@
 // 對獎：一組存著的號碼對上官方開獎資料。沒開獎、查不到、獎金沒公布都分開講，不猜。
-import { judge } from './games.js?v=e1343154bf06d762';
+import { judge } from './games.js?v=c3fa6b5318f2374d';
 
 /** 這一獎每注多少：ok 有金額、none 當期沒有人中、unknown 還沒公布。 */
 export function prizeFor(draw, tierKey) {

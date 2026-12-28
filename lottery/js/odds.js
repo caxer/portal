@@ -9,5 +9,10 @@ export function chance(table, min, tickets = 1) {
 // 一注中任何獎的精確機率
 export const anyPrize = game => chance(game.tiers.map(t => ({ p: t.p, prize: 1 })), 1);
 
+// 這個獎級要對中什麼：5 個＋特別號、第一區 3 個＋第二區
+export const need = (game, t) => `${game.extraMax ? '第一區 ' : ''}${t.k} 個${t.s ? `＋${game.extraName}` : ''}`;
+
+export const percent = p => `${(p * 100).toFixed(1)}%`;
+
 // 1/8.5、1/14,304 這種寫法
 export const odds = p => `1/${(1 / p).toLocaleString('en-US', { maximumFractionDigits: 1 / p < 100 ? 1 : 0 })}`;
