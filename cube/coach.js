@@ -336,5 +336,5 @@ const Coach = (() => {
     return S;
   };
 
-  return { NAME, MOVABLE, read, solve, solved, scramble };
+  return { NAME, PIECES, MOVABLE, read, solve, solved, scramble };
 })();

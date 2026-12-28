@@ -104,7 +104,8 @@ body[data-mode=solve] #next svg, body:not([data-mode=solve]) #next span { displa
 #paints button { flex: 0 1 72px; display: grid; justify-items: center; align-content: center; height: 64px; border-radius: 16px; background: var(--p); color: var(--on); line-height: 1.15; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .14) }
 #paints b { font-size: 22px }
 #paints small { font-size: 14px }
-body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input]) :is(#paints, #tools) { display: none }
+body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input]) :is(#paints, #tools, #scan-open) { display: none }
+#scan-open { display: flex; align-items: center; gap: 6px; height: 44px; font-size: 16px }
 
 /* 這一關有哪些：手機蓋在上面，寬螢幕固定在左邊 */
 #list { position: absolute; inset: 0; z-index: 2; display: none; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 12px; background: var(--field); overflow: hidden auto }
@@ -248,4 +249,31 @@ main { padding-top: 0 }
   #tabs button { min-height: 44px }
   #caption { min-height: 2.6em; line-height: 1.3 }
   .chip { height: 48px }
+}
+
+/* ---------- 用鏡頭看方塊：上面鏡頭，下面說明和看過的六面 ---------- */
+#scan { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; background: var(--ui-bg); color: var(--ui-ink); overflow: hidden }
+#scan[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+#scan .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px }
+#scan h2 { font-size: 22px }
+#view { position: relative; min-height: 0; background: #14110f; overflow: hidden }
+#lens, #marks { position: absolute; inset: 0; width: 100%; height: 100% }
+#lens { object-fit: cover }
+#view[data-mirror] :is(#lens, #marks) { transform: scaleX(-1) }
+#view[data-state=off] :is(#lens, #marks), #view[data-state=live] .off { visibility: hidden }
+.off { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; background: var(--ui-soft); text-align: center }
+.off .ui-btn { background: var(--ui-field) }
+#trouble { display: grid; gap: 4px; text-wrap: balance }
+#trouble b { font-size: 20px }
+.sheet { display: grid; justify-items: center; gap: 10px; padding: 12px 16px }
+#ask { display: grid; place-items: center; min-height: 2.6em; font-size: 20px; line-height: 1.3; text-align: center; text-wrap: balance }
+#shots { display: flex; gap: 6px }
+#shots button { display: grid; place-items: center; width: 46px; height: 46px }
+#shots .mini { width: 42px; height: 42px }
+#shots [aria-disabled=true] { cursor: default }
+.row { display: flex; gap: 8px }
+@media (max-height: 520px) and (orientation: landscape) {
+  #scan[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr) }
+  #scan .top { grid-column: 1 / 3 }
+  .sheet { align-content: center }
 }

@@ -9,12 +9,12 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="../icon-192.png">
 <title>魔術方塊手冊</title>
-<meta name="claude:search" content="給小朋友用的魔術方塊速解互動教學。33 條公式都有立體動畫，可以播放、倒退、放慢、拖著換角度，每一步有箭頭和口訣。也可以把手上那顆方塊的顏色點進去，它會分段帶著一步一步解開。畫面是一顆大的立體方塊，配上分關卡的彩色標籤；另附可列印的 PDF。也叫魔方教學、CFOP 速解、Rubik's cube solver。">
+<meta name="claude:search" content="給小朋友用的魔術方塊速解互動教學。33 條公式都有立體動畫，可以播放、倒退、放慢、拖著換角度，每一步有箭頭和口訣。也可以把手上那顆方塊給鏡頭看，或自己點顏色，它會分段帶著一步一步解開。畫面是一顆大的立體方塊，配上分關卡的彩色標籤；另附可列印的 PDF。也叫魔方教學、CFOP 速解、Rubik's cube solver。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
 <script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
-<link rel="stylesheet" href="style.css?v=396a81948b59ea06">
+<link rel="stylesheet" href="style.css?v=504d3f3f583bb244">
 </head>
 <body data-mode="learn" data-stage="0">
 <svg style="display:none">
@@ -31,6 +31,7 @@
   <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
   <symbol id="i-video" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9v6l5-3z" fill="currentColor" stroke-width="1"/></symbol>
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-lens" viewBox="0 0 24 24"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
 </svg>
 
 <header class="ui-bar">
@@ -56,6 +57,7 @@
       <div><h2 id="name"></h2><span id="kind"></span></div>
       <span id="count"></span>
       <a id="video" target="_blank" rel="noopener" title="看影片裡的這一段"><svg><use href="#i-video"/></svg><span></span></a>
+      <button class="key" id="scan-open" title="把六面給鏡頭看，自動填好顏色"><svg><use href="#i-lens"/></svg>用鏡頭看</button>
     </div>
     <button id="peek" title="換到這一邊看"></button>
     <div id="foot">
@@ -83,10 +85,25 @@
   </div>
 </main>
 <div id="toast" role="status"></div>
+<dialog id="scan" aria-labelledby="scan-title">
+  <div class="top"><h2 id="scan-title">用鏡頭看方塊</h2><button class="ui-btn" id="scan-close" type="button">關閉</button></div>
+  <div id="view" data-state="off">
+    <video id="lens" playsinline muted aria-label="鏡頭畫面"></video>
+    <canvas id="marks" aria-hidden="true"></canvas>
+    <div class="off"><p id="trouble" role="status"></p><button class="ui-btn" id="scan-again" type="button">再試一次</button></div>
+  </div>
+  <div class="sheet">
+    <p id="ask" role="status"></p>
+    <div id="shots" role="group" aria-label="看過的面"></div>
+    <div class="row"><button class="ui-btn" id="flip" type="button">換後鏡頭</button><button class="ui-btn" id="snap" type="button">拍這一面</button></div>
+  </div>
+</dialog>
 
-<script defer src="lessons.js?v=396a81948b59ea06"></script>
-<script defer src="cube.js?v=396a81948b59ea06"></script>
-<script defer src="coach.js?v=396a81948b59ea06"></script>
-<script defer src="app.js?v=396a81948b59ea06"></script>
+<script defer src="lessons.js?v=504d3f3f583bb244"></script>
+<script defer src="cube.js?v=504d3f3f583bb244"></script>
+<script defer src="coach.js?v=504d3f3f583bb244"></script>
+<script defer src="vision.js?v=504d3f3f583bb244"></script>
+<script defer src="scan.js?v=504d3f3f583bb244"></script>
+<script defer src="app.js?v=504d3f3f583bb244"></script>
 </body>
 </html>

@@ -325,6 +325,13 @@
 
   const remember = () => past.push([colors.slice(), cursor]);
   function fill(next, at = 0) { remember(); colors = next; cursor = at; wrong = { spots: [] }; input(); }
+  // 鏡頭看完六面：先填好，不確定的圈起來，要改就點格子改
+  function scanned({ colors: next, odd }) {
+    fill(next, Math.max(0, ORDER.findIndex(s => odd.includes(s))));
+    wrong = { spots: odd, note: odd.length ? `圈起來的 ${odd.length} 格看不清楚，和手上的比一比，不對就改。` : '六面都看好了。和手上的一樣，就按「開始解」。' };
+    input();
+    if (!calm.matches) { camera = { ...camera, yaw: camera.yaw - 360 }; lag = 450; wake(); }       // 轉一圈，六面都比一比
+  }
   function put(f) {
     remember();
     const spot = ORDER[cursor];
@@ -340,7 +347,7 @@
     save({ colors });
     $('name').textContent = `${NAME[face]}色那一面`;
     $('kind').textContent = left ? `還有 ${left} 格` : '';
-    tell(wrong.text ?? (left ? `${NAME[face]}色中心對著你，${HOLD[face][0]}，照著點顏色。` : '填好了，按「開始解」。'));
+    tell(wrong.text ?? wrong.note ?? (left === 48 ? '按「用鏡頭看」自動填好，或自己照著點顏色。' : left ? `${NAME[face]}色中心對著你，${HOLD[face][0]}，照著點顏色。` : '填好了，按「開始解」。'));
     $('caption').classList.toggle('bad', !!wrong.text);
     [...$('tabs').children].forEach((tab, k) => {
       tab.setAttribute('aria-selected', FACES[k] === face);
@@ -353,6 +360,8 @@
     });
     $('undo').setAttribute('aria-disabled', !past.length);
     $('solve').setAttribute('aria-disabled', left > 0);
+    $('solve').classList.toggle('main', !left);
+    $('scan-open').classList.toggle('main', left > 0);        // 還沒填滿時，主要的按鈕是鏡頭
     canvas.setAttribute('aria-label', `${NAME[face]}色那一面，第 ${cursor % 8 + 1} 格`);
     look(HOLD[face][1]);
   }
@@ -451,6 +460,7 @@
   on('clear', () => fill(empty()));
   on('random', () => fill(facesOf(Coach.scramble(n => Math.floor(Math.random() * n)))));
   $('solve').addEventListener('click', solve);
+  on('scan-open', () => Scan.open(scanned));
 
   for (const tab of $('modes').children) {
     tab.addEventListener('click', () => {
