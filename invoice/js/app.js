@@ -1,10 +1,13 @@
-// 統一發票對獎的畫面：選期別、輸入這一期的號碼、用鍵盤或掃描連續對發票。判斷在 rules.js，鏡頭在 scan.js。
-import { PRIZES, checkLast3, claimState, isNumber, judge, parsePaste, periods, scanState, validNumbers } from './rules.js?v=5b15b62c698949aa';
-import { onScanClose, openScan } from './scan.js?v=5b15b62c698949aa';
+// 統一發票對獎的畫面：號碼自動帶入，用掃描或末三碼連續對發票。判斷在 rules.js，鏡頭在 scan.js。
+import { PRIZES, checkLast3, claimState, isNumber, judge, mergeFeeds, periods, readFeed, scanState } from './rules.js?v=dc8bb0dec6285a1f';
+import { onScanClose, openScan } from './scan.js?v=dc8bb0dec6285a1f';
+import builtIn from './built-in.js?v=dc8bb0dec6285a1f';
 
-const $ = id => document.getElementById(id), form = $('enter');
+const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text != null) node.textContent = text; return node; };
 const OFFICIAL = 'https://invoice.etax.nat.gov.tw/';
+// 每次開獎由 GitHub Actions 從官方更新，見 numbers-repo/README.md
+const FEED = 'https://raw.githubusercontent.com/caxer/invoice-numbers/main/numbers.json';
 const date = ({ year, month, date }) => `${year}/${month}/${date}`, months = period => `${period.months[0]}–${period.months[1]} 月`;
 
 /* ---------- 存在這台裝置；同網域還有別的站，鍵都加前綴 ---------- */
@@ -14,24 +17,41 @@ function get(key) { try { return JSON.parse(localStorage.getItem(PREFIX + key)) 
 function set(key, value) {
   memory[key] = value;
   try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); $('notice').hidden = true; }
-  catch { $('notice').textContent = '這個瀏覽器不能存資料，照樣可以對獎，關掉後號碼和紀錄會不見。'; $('notice').hidden = false; }
+  catch { $('notice').textContent = '這個瀏覽器不能存資料，照樣可以對獎，關掉後紀錄會不見。'; $('notice').hidden = false; }
 }
 /** 只收看得懂的；壞掉的當作沒有。只留最近兩期，再舊的已經過了領獎期限。 */
+let recent, next, numbers, records, current, online;
 function load() {
-  const all = periods(); ({ recent, next } = all);
-  const savedNumbers = get('numbers'), savedRecords = get('records'), choice = get('choice');
-  numbers = {}; records = {};
+  ({ recent, next } = periods()); numbers = mergeFeeds([builtIn, get('feed'), online]); records = {};
+  const saved = get('records'), typed = get('numbers'), choice = get('choice');
   for (const { id } of recent) {
-    if (!validNumbers(savedNumbers?.[id])) continue;
-    numbers[id] = savedNumbers[id];
-    const { count, hits, scanned } = savedRecords?.[id] ?? {}, seen = Array.isArray(scanned) ? [...new Set(scanned)].filter(name => /^[A-Z]{2}\d{8}$/.test(name)) : [];
-    const good = Array.isArray(hits) ? hits.filter(hit => hit?.maybe ? /^\d{3}$/.test(hit.code) && checkLast3(numbers[id], hit.code) !== 'none' : isNumber(hit?.code) && judge(numbers[id], hit.code)).map(({ code, maybe, track }) => maybe ? { code, maybe: true } : /^[A-Z]{2}$/.test(track) ? { code, track } : { code }) : [];
-    records[id] = { count: Math.max(Number.isSafeInteger(count) && count > 0 ? count : 0, good.length, seen.length), hits: good, scanned: seen };
+    const { count, hits, scanned } = saved?.[id] ?? {}, now = numbers[id], seen = Array.isArray(scanned) ? [...new Set(scanned)].filter(name => /^[A-Z]{2}\d{8}$/.test(name)) : [];
+    const good = (Array.isArray(hits) ? hits : []).filter(hit => hit?.maybe ? /^\d{3}$/.test(hit.code) && (!now || checkLast3(now, hit.code) !== 'none') : isNumber(hit?.code) && (!now || judge(now, hit.code)))
+      .map(({ code, maybe, track }) => maybe ? { code, maybe: true } : /^[A-Z]{2}$/.test(track) ? { code, track } : { code });
+    // 掃過的照官方號碼重算一次：以前自己輸入錯的號碼，可能把中獎的說成沒中
+    if (now) for (const name of seen) if (judge(now, name.slice(2)) && !good.some(hit => hit.track + hit.code === name)) good.unshift({ code: name.slice(2), track: name.slice(0, 2) });
+    if (count > 0 || good.length || seen.length) records[id] = { count: Math.max(Number.isSafeInteger(count) && count > 0 ? count : 0, good.length, seen.length), hits: good, scanned: seen };
   }
+  dropTyped(typed);
   // 開了新的一期就回到最新那期，免得還在對舊的
   current = choice?.latest === recent[0].id && recent.some(period => period.id === choice.id) ? choice.id : recent[0].id;
 }
-let recent, next, numbers, records, current, editing = false;
+/** 舊版要自己輸入號碼：現在一律用官方的。和官方不同就提醒，比對完刪掉。 */
+function dropTyped(typed) {
+  if (!Object.keys(typed).length) return;
+  const wrong = recent.filter(({ id }) => { const own = typed[id], now = numbers[id]; return own && now && [own.special, own.grand, ...Array.isArray(own.first) ? own.first : []].sort().join() !== [...now.special, ...now.grand, ...now.first].sort().join(); });
+  if (wrong.length) { $('changed').textContent = `之前輸入的${wrong.map(months).join('、')}號碼和官方不同，已經改用官方的。用末三碼對過的發票請再對一次。`; $('changed').hidden = false; }
+  if (recent.every(({ id }) => numbers[id] || !typed[id])) { delete memory.numbers; try { localStorage.removeItem(PREFIX + 'numbers'); } catch {} }
+}
+/** 讀網路上最新的號碼；讀不到或格式不對就繼續用手上的。 */
+async function refresh() {
+  try {
+    const response = await fetch(FEED, { credentials: 'omit', signal: AbortSignal.timeout?.(8000) }); if (!response.ok) return;
+    const feed = await response.json(); if (!readFeed(feed)) return;
+    const before = JSON.stringify(numbers); online = feed; try { localStorage.setItem(PREFIX + 'feed', JSON.stringify(feed)); } catch {}
+    if (JSON.stringify(mergeFeeds([builtIn, get('feed'), online])) !== before) { load(); restart(); render(); }
+  } catch {}
+}
 const period = () => recent.find(period => period.id === current), record = (id = current) => records[id] ??= { count: 0, hits: [], scanned: [] };
 
 /* ---------- 一張發票的輸入：先末三碼，相同才補前五碼 ---------- */
@@ -70,7 +90,7 @@ for (const key of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '清除', '0', '
   $('keys').append(button);
 }
 document.addEventListener('keydown', event => {
-  if ($('check').hidden || $('scan').open || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.target.closest('input')) return;
+  if ($('check').hidden || !$('manual').open || $('scan').open || event.ctrlKey || event.metaKey || event.altKey || event.isComposing || event.target.closest('input')) return;
   if (/^\d$/.test(event.key)) press(event.key); else if (event.key === 'Backspace') back(); else if (event.key === 'Escape') clearTyping(); else return;
   event.preventDefault();
 });
@@ -81,14 +101,14 @@ function checkScan({ track, code, period }) {
   const { id } = period, state = scanState(period, recent), name = `${track}-${code}`, when = `${period.year} 年 ${months(period)}`;
   if (state === 'soon') return { name, title: '還沒開獎', detail: `${when}，${period.draw.month}/${period.draw.date} 開獎` };
   if (state === 'old') return { name, title: '過期了，不能領獎', detail: `${when}，領獎到 ${date(period.to)}` };
-  if (!numbers[id]) return { name, title: `還沒輸入 ${months(period)}的中獎號碼`, detail: `這張是 ${when}，輸入後再掃一次`, action: { label: '去輸入號碼', run: () => { show(id); inputs[0].focus(); } } };
+  if (!numbers[id]) return { name, title: `${months(period)}的號碼還沒更新`, detail: `這張是 ${when}，晚一點再掃，或到官方頁查` };
   const prize = judge(numbers[id], code), entry = record(id), again = entry.scanned.includes(track + code);
   if (!again) { entry.count++; entry.scanned.push(track + code); if (prize) entry.hits.unshift({ code, track }); set('records', records); }
   if (current !== id) { current = id; set('choice', { id, latest: recent[0].id }); }
   const twice = again ? '。這張對過了，不重複算' : '';
   return { name, counted: !again, win: Boolean(prize), title: prize ? `中了${prize.name}！${prize.money}` : '沒中', detail: `${when}${prize ? '，' + prizeNote(period) : ''}${twice}` };
 }
-$('scan-open').onclick = () => { if (periods().recent[0].id !== recent[0].id) load(); restart(); openScan(checkScan); };
+$('scan-open').onclick = () => { if (periods().recent[0].id !== recent[0].id) load(); if (!numbers[recent[0].id]) refresh(); restart(); openScan(checkScan); };
 onScanClose(render);
 
 /* ---------- 畫面 ---------- */
@@ -108,56 +128,26 @@ function paint() {
 }
 function paintRecord() {
   const { count, hits } = record();
-  $('count').textContent = count; $('clear').hidden = !count; disarm();
+  $('count').textContent = count; $('record').hidden = !count; disarm();
   $('hits').replaceChildren(...hits.map(({ code, maybe, track }) => {
     const prize = !maybe && judge(numbers[current], code), item = el('li'); item.append(el('b', '', maybe ? '末三碼 ' + code : track ? `${track}-${code}` : code), el('span', '', prize ? `${prize.name} ${prize.money}` : '還沒核對')); return item;
   }));
   if (count && !hits.length) $('hits').append(el('li', 'none', '目前沒有中獎的'));
 }
 function render() {
-  const now = period(), has = Boolean(numbers[current]), state = claimState(now), link = OFFICIAL + (now === recent[0] ? '' : 'lastNumber.html');
+  const now = period(), has = numbers[current], state = claimState(now), link = OFFICIAL + (now === recent[0] ? '' : 'lastNumber.html'), ready = recent.filter(({ id }) => numbers[id]);
+  $('ready').textContent = ready.length ? `${ready.map(months).join('、')}的號碼已備好` : '';
   recent.forEach((period, i) => { const tab = $('tabs').children[i]; tab.textContent = `${period.year} 年 ${months(period)}`; tab.setAttribute('aria-selected', String(period === now)); tab.tabIndex = period === now ? 0 : -1; });
   $('panel').setAttribute('aria-label', `${now.year} 年 ${months(now)}`);
-  $('which').textContent = `對 ${now.year} 年 ${months(now)}的發票`;
   $('claim').textContent = state === 'over' ? `已過領獎期限（${date(now.to)}）` : `領獎 ${date(now.from)}～${date(now.to)}`; $('claim').className = state;
-  form.hidden = has && !editing; $('check').hidden = !form.hidden;
-  $('official').href = $('source').href = link;
-  if (form.hidden) {
-    const { special, grand, first, at } = numbers[current], line = (name, list) => [el('dt', '', name), ...list.map(number => { const node = el('dd'); node.append(number.slice(0, 5), el('b', '', number.slice(5))); return node; })];
-    $('numbers').replaceChildren(...line('特別獎', [special]), ...line('特獎', [grand]), ...line('頭獎', first));
-    $('saved').textContent = `你${at ? '在 ' + new Date(at).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric', timeZone: 'Asia/Taipei' }) + ' ' : ''}輸入的。${months(next)}的發票 ${next.draw.month}/${next.draw.date} 開獎。`;
-    paint();
-  } else {
-    $('cancel').hidden = !has; $('problem').textContent = ''; $('reset-note').hidden = !(has && record().count);
-    const { special = '', grand = '', first = [] } = numbers[current] ?? {}; fill({ special, grand, first });
-  }
+  $('check').hidden = !has; $('waiting').hidden = Boolean(has); $('source').href = $('official').href = link;
+  if (!has) { $('waiting').querySelector('b').textContent = `${months(now)}的號碼還沒更新`; $('waiting').querySelector('span').textContent = `${now.draw.month}/${now.draw.date} 已經開獎，通常當天下午就會自動帶入。急著看請到官方頁。`; return; }
+  const line = (name, list) => [el('dt', '', name), ...list.map(number => { const node = el('dd'); node.append(number.slice(0, 5), el('b', '', number.slice(5))); return node; })];
+  $('numbers').replaceChildren(...line('特別獎', has.special), ...line('特獎', has.grand), ...line('頭獎', has.first));
+  $('saved').textContent = `${months(next)}的發票 ${next.draw.month}/${next.draw.date} 開獎，會自動更新。`;
+  paint();
 }
-function show(id) { current = id; editing = false; restart(); set('choice', { id, latest: recent[0].id }); render(); }
-
-/* ---------- 輸入這一期的號碼 ---------- */
-const inputs = [...form.querySelectorAll('input')], digits = text => text.normalize('NFKC').replace(/\D/g, '');
-function fill({ special, grand, first }) { [special, grand, first[0], first[1], first[2]].forEach((text, i) => { inputs[i].value = text ?? ''; inputs[i].removeAttribute('aria-invalid'); }); }
-for (const input of inputs) {
-  input.addEventListener('input', event => { if (!event.isComposing) input.value = digits(input.value).slice(0, 8); input.removeAttribute('aria-invalid'); });
-  input.addEventListener('paste', event => {
-    const text = event.clipboardData?.getData('text') ?? ''; if (digits(text).length <= 8) return;
-    event.preventDefault(); const { numbers: found, error } = parsePaste(text, period());
-    $('problem').textContent = error ?? ''; if (found) { fill(found); form.querySelector('[type=submit]').focus(); }
-  });
-}
-form.onsubmit = event => {
-  event.preventDefault();
-  const values = inputs.map(input => digits(input.value)), bad = inputs.filter((input, i) => !isNumber(values[i]) || values.indexOf(values[i]) !== i);
-  inputs.forEach(input => bad.includes(input) ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'));
-  if (bad.length) { const i = inputs.indexOf(bad[0]), name = bad[0].parentElement.firstChild.data; $('problem').textContent = isNumber(values[i]) ? `${name}和前面的號碼一樣，請再看一次。` : `${name}要剛好 8 個數字，現在是 ${values[i].length} 個。`; return bad[0].focus(); }
-  const [special, grand, ...first] = values, old = numbers[current];
-  if (!old || [old.special, old.grand, ...old.first].join() !== values.join()) { delete records[current]; set('records', records); }
-  numbers[current] = { special, grand, first, at: Date.now() }; set('numbers', numbers);
-  document.activeElement?.blur(); // 焦點留在藏起來的輸入格，數字鍵會沒反應
-  editing = false; restart(); render(); window.scrollTo({ top: 0, behavior: 'instant' });
-};
-$('edit').onclick = () => { editing = true; render(); inputs[0].focus(); };
-$('cancel').onclick = () => { editing = false; render(); };
+function show(id) { current = id; restart(); set('choice', { id, latest: recent[0].id }); render(); }
 
 /* ---------- 清除紀錄：按兩次 ---------- */
 let armed = 0;
@@ -172,7 +162,11 @@ $('tabs').addEventListener('click', event => { const i = [...$('tabs').children]
 $('tabs').addEventListener('keydown', event => { if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return; event.preventDefault(); show(recent.find(period => period.id !== current).id); $('tabs').querySelector('[aria-selected=true]').focus(); });
 for (const { name, money, rule } of PRIZES) { const row = el('tr'); row.append(el('th', '', name), el('td', '', money), el('td', '', rule)); $('prizes').append(row); }
 
-// 放著跨過開獎日，或在別的分頁改過號碼：回來時換成現在的
-document.addEventListener('visibilitychange', () => { if (!document.hidden && periods().recent[0].id !== recent[0].id) { load(); editing = false; restart(); render(); } });
-addEventListener('storage', event => { if (event.key?.startsWith(PREFIX) && !editing) { load(); restart(); render(); } });
-load(); render();
+// 末三碼：打開過就記得；打開時捲到看得到整個鍵盤
+$('manual').open = get('manual').open === true;
+$('manual').querySelector('summary').addEventListener('click', () => setTimeout(() => { const { open } = $('manual'); set('manual', { open }); if (open) $('manual').scrollIntoView({ block: 'start', behavior: 'instant' }); }));
+
+// 回到這一頁：重新讀號碼；放著跨過開獎日就換成新的一期
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (periods().recent[0].id !== recent[0].id) { load(); restart(); render(); } refresh(); });
+addEventListener('storage', event => { if (event.key?.startsWith(PREFIX)) { load(); restart(); render(); } });
+load(); render(); refresh();

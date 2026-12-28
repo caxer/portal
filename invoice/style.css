@@ -1,14 +1,16 @@
 /* 顏色與標題列、按鈕、分頁在 ../shared/app.css（見 STYLE.md）。 */
 [hidden] { display: none !important }
 main, main * { box-sizing: border-box }
-main { max-width: 1000px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); line-height: 1.5 }
-h2, h3, p, dl, dd, ul { margin: 0; padding: 0 }
-h2 { font: 400 22px/1.35 var(--ui-title) }
-h3 { font: 400 19px/1.35 var(--ui-title) }
-.period { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 8px }
+main { max-width: 1000px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); line-height: 1.5 }
+h2, p, dl, dd, ul { margin: 0; padding: 0 }
+h2 { font: 400 19px/1.35 var(--ui-title) }
+#scan-title { font-size: 22px }
+.start { display: grid; justify-items: center; gap: 8px; margin-bottom: 12px; text-align: center }
+#scan-open { width: 100%; max-width: 420px; min-height: 72px; font-size: 24px }
+#claim { margin: 10px 0 }
 #claim, .small { color: var(--ui-dim); font-size: 14px }
 #claim.over { color: var(--ui-bad); font-weight: 700 }
-#notice { margin-bottom: 12px; padding: 12px 16px; border-radius: var(--ui-radius); background: var(--ui-soft) }
+#notice, #changed { margin-bottom: 12px; padding: 12px 16px; border-radius: var(--ui-radius); background: var(--ui-soft) }
 .foot { margin-top: 16px }
 .card { padding: 12px 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-card-radius); background: var(--ui-field) }
 .head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 8px }
@@ -16,10 +18,10 @@ main a:not(.ui-btn) { display: inline-flex; align-items: center; min-height: 44p
 
 /* ---------- 對獎 ---------- */
 .play { max-width: 420px; margin: 0 auto }
-.ask { display: flex; align-items: center; justify-content: space-between; gap: 8px }
-#ask { color: var(--ui-dim) }
-#scan-open { padding: 8px 12px }
-#scan-open svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round }
+#waiting { display: grid; justify-items: start; gap: 8px }
+#waiting b { font-size: 20px }
+#ask { color: var(--ui-dim); text-align: center }
+#scan-open svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round }
 #slots { display: flex; justify-content: center; gap: 8px; margin: 6px 0; font-variant-numeric: tabular-nums }
 #slots span { display: grid; place-items: center; width: 64px; height: 68px; border: 2px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); font-size: 40px; font-weight: 700; line-height: 1 }
 #slots.full { gap: 4px }
@@ -36,7 +38,7 @@ main a:not(.ui-btn) { display: inline-flex; align-items: center; min-height: 44p
 #keys .tool { background: var(--ui-soft); font-size: 18px }
 #keys button:active { background: var(--ui-soft) }
 #skip { width: 100%; margin-top: 8px }
-.side { display: grid; gap: 12px; align-content: start; min-width: 0; margin-top: 16px }
+#check, .col { display: grid; gap: 12px; align-content: start; min-width: 0 }
 #hits { list-style: none }
 #hits li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 8px 0; border-top: 1px solid var(--ui-line); font-variant-numeric: tabular-nums }
 #hits .none { color: var(--ui-dim) }
@@ -49,23 +51,13 @@ table { width: 100%; margin-bottom: 8px; border-collapse: collapse; font-size: 1
 th, td { padding: 6px 8px 6px 0; border-top: 1px solid var(--ui-line); text-align: left; vertical-align: top }
 th, td:nth-child(2) { white-space: nowrap }
 
-/* ---------- 輸入這一期的號碼 ---------- */
-#enter { display: grid; gap: 10px; max-width: 480px; margin: 0 auto }
-#enter label { display: grid; grid-template-columns: 7em 1fr; align-items: center }
-#enter input { width: 100%; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); font: 700 20px/1 var(--ui-font); letter-spacing: 2px; font-variant-numeric: tabular-nums }
-#enter input::placeholder { color: var(--ui-dim); font-size: 16px; font-weight: 400; letter-spacing: 0 }
-#enter input[aria-invalid] { border: 2px solid var(--ui-bad) }
-#problem { color: var(--ui-bad); font-weight: 700 }
-#problem:empty { display: none }
-.row { display: flex; gap: 8px }
-.row .ui-main { flex: 1 }
-#cancel { min-height: 54px }
 main :is(button, a, input, summary):focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
 
 /* ---------- 掃描：上面鏡頭、下面結果 ---------- */
 #scan { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; background: var(--ui-bg); color: var(--ui-ink); overflow: hidden }
 #scan, #scan * { box-sizing: border-box }
 #scan p { margin: 0 }
+body:has(#scan[open]) main { visibility: hidden }
 #scan[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
 #scan header { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px }
 #view { position: relative; min-height: 0; background: #14110f; overflow: hidden }
@@ -93,22 +85,15 @@ main :is(button, a, input, summary):focus-visible { outline: 3px solid var(--ui-
 label:has(#photo) { position: relative }
 #photo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer }
 
-@media (min-width: 800px) {
-  #check { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start }
-  .play { width: 100%; margin: 0 }
-  .side { margin-top: 0 }
-}
+@media (min-width: 800px) and (min-height: 521px) { #check { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) } }
 /* 小手機直放：鍵盤縮一點，不用捲動 */
 @media (max-height: 660px) and (orientation: portrait) { #keys { gap: 6px } #keys button { min-height: 56px } #slots, #result { margin: 4px 0 } }
 /* 手機橫放：左邊看結果、右邊按鍵 */
 @media (max-height: 520px) and (orientation: landscape) {
-  main { padding-top: 8px }
-  #check { display: block }
   .play { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 0 16px; max-width: none }
   #keys { grid-area: 1 / 2 / 5 / 3; align-content: start; gap: 6px }
   #keys button { min-height: 48px }
   #slots, #result { margin: 4px 0 }
-  .side { margin-top: 16px }
   #scan[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr) }
   #scan header { grid-column: 1 / 3 }
   .sheet { align-content: center; overflow-y: auto }

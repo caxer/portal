@@ -82,8 +82,12 @@ export function monthsFor(today, dates = []) {
   return [...months].sort();
 }
 
-/** 統計用：這個月加上前 back 個月（6 個月至少 51 期）。 */
-export const monthsBack = (today, back) => Array.from({ length: back + 1 }, (_, i) => addMonth(today.slice(0, 7), i - back));
+/** 從 date 那個月到這個月的每個月份。 */
+export function monthsSince(date, today) {
+  const out = [];
+  for (let month = date.slice(0, 7); month <= today.slice(0, 7); month = addMonth(month, 1)) out.push(month);
+  return out;
+}
 
 /** 從台灣彩券讀這幾個月；任何一個月讀不到就整個算失敗，免得少了幾期還當成最新。 */
 export async function fetchDraws(game, months, timeout = 10000) {

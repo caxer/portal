@@ -50,32 +50,39 @@ export function parseScan(text) {
 /** 和目前最近兩期比：'ready' 可以對、'soon' 還沒開獎、'old' 過了領獎期限 */
 export const scanState = ({ id }, recent) => recent.some(period => period.id === id) ? 'ready' : Number(id) > Number(recent[0].id) ? 'soon' : 'old';
 
-/* ---------- 中獎號碼：特別獎 1 組、特獎 1 組、頭獎 3 組 ---------- */
-export const validNumbers = numbers => Boolean(numbers) && [numbers.special, numbers.grand].every(isNumber) && Array.isArray(numbers.first) && numbers.first.length === 3 && numbers.first.every(isNumber)
-  && new Set([numbers.special, numbers.grand, ...numbers.first]).size === 5;
+/* ---------- 中獎號碼：官方增開特獎、頭獎時組數會變，不寫死 ---------- */
+const LIMITS = { special: [1, 1], grand: [1, 3], first: [3, 10] }; // 統一發票給獎辦法第 3 條的組數上限
 export const isNumber = text => typeof text === 'string' && /^\d{8}$/.test(text);
-
-/** 從官方頁複製的整段文字找出五組號碼；回傳 { numbers } 或 { error }。認得出期別時，要和正在輸入的這期相同。 */
-export function parsePaste(text, period) {
-  const plain = String(text).normalize('NFKC');
-  const found = [...new Set([...plain.matchAll(/(?<!\d)(\d{5})[ \t]{0,3}(\d{3})(?!\d)/g)].map(match => match[1] + match[2]))];
-  const claim = plain.match(/領獎期間自\s*(\d{3})\s*年\s*(\d{1,2})\s*月/), titles = [...new Set([...plain.matchAll(/(\d{3})\s*年\s*(\d{1,2})\s*[~-]\s*\d{1,2}\s*月/g)].map(match => match[1] + match[2].padStart(2, '0')))];
-  const wrong = claim ? Number(claim[1]) !== period.from.year || Number(claim[2]) !== period.from.month : titles.length === 1 && titles[0] !== period.id;
-  if (wrong) return { error: '貼上的是另一期的號碼，請換到對應的期別再貼。' };
-  if (found.length !== 5) return { error: found.length > 5 ? '貼上的號碼超過 5 組，請只複製同一期，或逐格輸入。' : `只找到 ${found.length} 組 8 碼號碼，要有 5 組。` };
-  return { numbers: { special: found[0], grand: found[1], first: found.slice(2) } };
+/** 一期的號碼：組數、8 碼、不重複；不對就回傳 null。 */
+function readPeriod(period) {
+  const numbers = {}, all = [];
+  for (const [key, [least, most]] of Object.entries(LIMITS)) { const list = period?.[key]; if (!Array.isArray(list) || list.length < least || list.length > most) return null; numbers[key] = [...list]; all.push(...list); }
+  return all.every(isNumber) && new Set(all).size === all.length ? numbers : null;
 }
+/** 號碼檔（內建、快取、網路上的同一種格式）：期別要連續、新的在前，有一處不對整份不用。回傳 { checked, periods: { 期別: 號碼 } } 或 null。 */
+export function readFeed(feed) {
+  const list = feed?.periods; if (!/^20\d\d-\d\d-\d\d$/.test(feed?.checked) || !Array.isArray(list) || list.length < 2 || list.length > 24) return null;
+  const found = {}; let last;
+  for (const period of list) {
+    const [, year, month] = String(period?.id).match(/^(\d{3})(0[13579]|11)$/) ?? [], at = Number(year) * 12 + Number(month), numbers = readPeriod(period);
+    if (!year || !numbers || last && (last.at !== at + 2 || last.text === JSON.stringify(numbers))) return null;
+    found[period.id] = numbers; last = { at, text: JSON.stringify(numbers) };
+  }
+  return { checked: feed.checked, periods: found };
+}
+/** 幾份號碼檔合在一起：檢查日期新的蓋過舊的。 */
+export const mergeFeeds = feeds => Object.assign({}, ...feeds.map(readFeed).filter(Boolean).sort((a, b) => a.checked < b.checked ? -1 : a.checked > b.checked ? 1 : 0).map(feed => feed.periods));
 
 /* ---------- 判獎 ---------- */
 /** 末三碼：'none' 沒中；'first' 和頭獎相同，至少六獎；'exact' 只和特別獎或特獎相同，要 8 碼全中才算。 */
 export function checkLast3(numbers, last3) {
   if (numbers.first.some(number => number.endsWith(last3))) return 'first';
-  return [numbers.special, numbers.grand].some(number => number.endsWith(last3)) ? 'exact' : 'none';
+  return [...numbers.special, ...numbers.grand].some(number => number.endsWith(last3)) ? 'exact' : 'none';
 }
 /** 完整 8 碼：回傳最高的一個獎（一張只能領一個），沒中回傳 null。 */
 export function judge(numbers, code) {
-  if (code === numbers.special) return prize('special');
-  if (code === numbers.grand) return prize('grand');
+  if (numbers.special.includes(code)) return prize('special');
+  if (numbers.grand.includes(code)) return prize('grand');
   for (let length = 8; length >= 3; length--) if (numbers.first.some(number => number.slice(-length) === code.slice(-length))) return prize('first' + length);
   return null;
 }

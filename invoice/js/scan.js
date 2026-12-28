@@ -1,6 +1,6 @@
 // 掃描發票的畫面：開後鏡頭連續掃，或讀一張照片；只負責影像和提示，對獎由 app.js 傳進來的 check 做。
 // 影像只在記憶體裡解碼，不上傳也不存。解碼程式約 1 MB，按下掃描才下載。
-import { parseScan } from './rules.js?v=5b15b62c698949aa';
+import { parseScan } from './rules.js?v=dc8bb0dec6285a1f';
 
 const $ = id => document.getElementById(id), sleep = ms => new Promise(done => setTimeout(done, ms));
 const dialog = $('scan'), video = $('video'), canvas = document.createElement('canvas'), context = canvas.getContext('2d', { willReadFrequently: true });
@@ -31,7 +31,7 @@ let check, stream, turn = 0, paused = false, tally, seen, lastResult, quiet, rig
 let decoder;
 function loadDecoder() {
   return decoder ??= (async () => {
-    const zxing = await import('./vendor/zxing-wasm/reader/index.js?v=5b15b62c698949aa');
+    const zxing = await import('./vendor/zxing-wasm/reader/index.js?v=dc8bb0dec6285a1f');
     try { await zxing.prepareZXingModule({ overrides: { locateFile: file => new URL('./vendor/zxing-wasm/reader/' + file, import.meta.url).href }, fireImmediately: true }); }
     catch (error) { zxing.purgeZXingModule(); throw error; }
     return zxing;

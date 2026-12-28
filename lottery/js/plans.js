@@ -1,6 +1,6 @@
 // 建議號碼的六個方案：只影響怎麼挑，每組號碼中獎機率都一樣。只有網頁用；少人選的算法在 pick.js。
-import { sample } from './math.js?v=c3fa6b5318f2374d';
-import { suggest } from './pick.js?v=c3fa6b5318f2374d';
+import { sample } from './math.js?v=e245cb781e32710f';
+import { suggest } from './pick.js?v=e245cb781e32710f';
 
 export const RECENT = 50; // 近期常開、很久沒開看最近幾期
 export const POOL = 12, POOL_EXTRA = 3; // 從排在前面的幾個裡抽；威力彩第二區另外算
@@ -10,16 +10,18 @@ export const NEEDS_DRAWS = new Set(['hot', 'cold']);
 export const PLANS = {
   few: { name: '少人選', note: '從較少人買的組合裡抽，只影響中頭獎時幾個人分。' },
   random: { name: '全部隨機', note: '每個號碼機會相同，和電腦選號一樣。' },
-  hot: { name: '近期常開', note: `從最近 ${RECENT} 期開出較多次的 ${POOL} 個號碼裡抽。` },
-  cold: { name: '很久沒開', note: `從最久沒開出的 ${POOL} 個號碼裡抽。` },
+  hot: { name: '近期常開', note: `從最近 ${RECENT} 期最常開的 ${POOL} 個裡抽。` },
+  cold: { name: '很久沒開', note: `從最久沒開的 ${POOL} 個裡抽。` },
   even: { name: '平均分散', note: '由小到大分成 6 段，各抽 1 個，奇數偶數各 3 個。' },
   lucky: { name: '幸運號碼', note: '保留你選的號碼，其餘隨機補滿。' },
 };
 
+/** b 是不是 a 的下一期；期別每年從 1 起。 */
+export const follows = (a, b) => b.period === a.period + 1 || (Math.floor(b.period / 1e6) === Math.floor(a.period / 1e6) + 1 && b.period % 1e6 === 1);
+
 /** 最近 50 期，由舊到新；期數不夠或中間缺期就回傳 null，不拿不完整的資料統計。 */
 export function recentDraws(draws) {
   const list = draws.slice(-RECENT);
-  const follows = (a, b) => b.period === a.period + 1 || (Math.floor(b.period / 1e6) === Math.floor(a.period / 1e6) + 1 && b.period % 1e6 === 1);
   return list.length === RECENT && list.every((d, i) => !i || follows(list[i - 1], d)) ? list : null;
 }
 

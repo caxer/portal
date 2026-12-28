@@ -1,6 +1,6 @@
 // 只存在這台裝置：整個網域共用 localStorage，鍵名一律 lottery. 開頭。讀到壞掉的內容就略過那一筆。
-import { GAMES } from './games.js?v=c3fa6b5318f2374d';
-import { MAX_LUCKY, PLANS } from './plans.js?v=c3fa6b5318f2374d';
+import { GAMES } from './games.js?v=e245cb781e32710f';
+import { MAX_LUCKY, PLANS } from './plans.js?v=e245cb781e32710f';
 
 const TICKETS = 'lottery.tickets', GAME = 'lottery.game', SUGGESTED = 'lottery.suggested', PLAN = 'lottery.plan', LUCKY = 'lottery.lucky';
 export const MAX_TICKETS = 20;
@@ -34,6 +34,6 @@ export const saveLucky = (game, lucky) => write(LUCKY, { ...read(LUCKY), [game.i
 export const loadGame = () => { const id = read(GAME); return typeof id === 'string' && Object.hasOwn(GAMES, id) ? id : 'lotto649'; };
 export const saveGame = id => write(GAME, id);
 
-/** 每種彩券記住目前的建議號碼、它是給哪一期的、用哪個方案、統計到哪一期，重開還是同一組。 */
+/** 每種彩券記住目前的建議號碼、它是給哪一期的、用哪個方案，重開還是同一組。 */
 export function loadSuggested(game) { const t = read(SUGGESTED)?.[game.id]; return validNumbers(game, t) ? { ...t, plan: isPlan(t.plan) ? t.plan : 'few' } : null; }
 export const saveSuggested = (game, t) => write(SUGGESTED, { ...read(SUGGESTED), [game.id]: t });

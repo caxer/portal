@@ -26,6 +26,6 @@ export const TOOLS = [
   { group: '生活', short: '樂透對獎', name: '樂透對獎', note: '選號碼，開獎自動對', href: './lottery/', bg: '#c2674a',
     art: '<g stroke="#8f4530" stroke-width="3">' + [[62, 98, 27, '#fffcf8', '7'], [138, 98, 27, '#ffd97a', '18'], [100, 52, 31, '#fffcf8', '36']]
       .map(([x, y, r, fill, n]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/><text x="${x}" y="${y + 8}" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="700" fill="#3a2f2a" stroke="none">${n}</text>`).join('') + '</g>' },
-  { group: '生活', short: '發票對獎', name: '統一發票對獎', note: '掃 QR code 或輸入末三碼', href: './invoice/', bg: '#8a6a3f',
+  { group: '生活', short: '發票對獎', name: '統一發票對獎', note: '掃一下就知道有沒有中', href: './invoice/', bg: '#8a6a3f',
     art: '<path d="M62 14h76v118l-12.7-9-12.7 9-12.6-9-12.7 9-12.6-9L62 132Z" fill="#fffcf8"/><path d="M76 34h48" stroke="#c9b290" stroke-width="7" stroke-linecap="round"/><text x="100" y="78" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="700" fill="#5a4222">123</text><circle cx="136" cy="104" r="24" fill="#ffd97a" stroke="#8a6a3f" stroke-width="5"/><path d="m125 104 8 8 14-15" fill="none" stroke="#5a4222" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' },
 ];

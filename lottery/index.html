@@ -12,19 +12,21 @@
 <title>樂透對獎</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
-<link rel="stylesheet" href="style.css?v=c3fa6b5318f2374d">
+<link rel="stylesheet" href="style.css?v=e245cb781e32710f">
 <script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
-<script type="module" src="js/app.js?v=c3fa6b5318f2374d"></script>
-<link rel="modulepreload" href="js/app.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/games.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/odds.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/draws.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/plans.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/popularity-data.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/check.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/store.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/math.js?v=c3fa6b5318f2374d">
-<link rel="modulepreload" href="js/pick.js?v=c3fa6b5318f2374d">
+<script type="module" src="js/app.js?v=e245cb781e32710f"></script>
+<link rel="modulepreload" href="js/app.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/games.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/odds.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/draws.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/plans.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/popularity-data.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/check.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/history.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/store.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/math.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/pick.js?v=e245cb781e32710f">
+<link rel="modulepreload" href="js/history-data.js?v=e245cb781e32710f">
 </head>
 <body>
 <header class="ui-bar">
@@ -45,16 +47,28 @@
       <div class="card">
         <p class="label" id="plans-title">建議號碼</p>
         <div class="plans" id="plans" role="radiogroup" aria-labelledby="plans-title"></div>
-        <div class="same">
-          <p><strong>六個方案機率都一樣</strong><br>任何獎 <b id="plan-any"></b>　頭獎 <b id="plan-top"></b></p>
-          <a class="source" href="#odds-title">各獎項</a>
-        </div>
         <div id="plan-note" class="small" aria-live="polite"></div>
         <div id="suggested"></div>
+        <div id="past" hidden>
+          <p class="name">這組號碼的歷史回測</p>
+          <div aria-live="polite">
+            <p class="rate"><strong id="past-rate"></strong> <span id="past-times"></span></p>
+            <p id="past-range"></p>
+            <p id="past-best"></p>
+          </div>
+          <p class="theory"><span>理論中獎率 <b id="any-percent"></b>（約 <b id="any-odds"></b>）</span> <span>頭獎 <b id="top-odds"></b></span></p>
+          <p class="always">這是過去的結果，每組號碼以後的中獎機率都一樣。</p>
+        </div>
         <div class="row">
           <button type="button" class="ui-btn" id="another">換一組</button>
           <button type="button" class="ui-btn" id="use">用這組對獎</button>
         </div>
+        <details id="past-more" hidden>
+          <summary>回測各獎項中幾次</summary>
+          <ul id="past-tiers"></ul>
+          <p class="small" id="past-basis"></p>
+          <a class="source" href="#odds-title">看各獎項的理論機率</a>
+        </details>
         <details id="lucky" hidden>
           <summary id="lucky-title"></summary>
           <div class="grid" id="lucky-grid" role="group" aria-labelledby="lucky-title"></div>
@@ -97,7 +111,6 @@
 
   <section class="odds" aria-labelledby="odds-title">
     <h2 id="odds-title">中獎機率</h2>
-    <p class="any">買一注，中任何獎 <strong id="odds-any"></strong></p>
     <table aria-labelledby="odds-title">
       <thead><tr><th scope="col">獎項</th><th scope="col">對中</th><th scope="col">機率</th></tr></thead>
       <tbody id="odds-rows"></tbody>

@@ -31,14 +31,21 @@ p { margin: 0; line-height: 1.6; text-wrap: pretty }
 .plan :checked + span { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
 .plan :disabled + span { border-style: dashed; background: none; color: var(--ui-dim); font-weight: 400; cursor: default }
 .plan :focus-visible + span { outline: 3px solid var(--ui-main); outline-offset: 2px }
-/* 每個方案都看得到同一組數字，位置不隨方案變 */
-.same { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 10px; margin-top: 12px; padding: 10px 12px; border-radius: var(--ui-radius); background: var(--ui-soft); font-size: 15px }
-.same .source { min-width: 44px; justify-content: center; color: var(--ui-ink) }
-.same b, .odds strong { white-space: nowrap; font-variant-numeric: tabular-nums }
-#plan-note { margin: 8px 0 14px }
+#plan-note { margin: 8px 0 10px }
+/* 這組號碼的歷史回測：緊接在號碼下面。高低只是過去的運氣，數字不用主色，也不分好壞 */
+#past { margin-top: 10px; padding: 10px 12px; border-radius: var(--ui-radius); background: var(--ui-soft); font-size: 15px }
+#past .name { color: var(--ui-dim) }
+#past .rate strong { margin-right: 4px; font-size: 28px; line-height: 1.2 }
+#past .theory { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ui-line) }
+#past strong, #past b { white-space: nowrap; font-variant-numeric: tabular-nums }
+#past .theory span, #past-times { display: inline-block; white-space: nowrap }
+#past .always { font-weight: 700; text-wrap: balance }
+#past-more { margin-top: 8px }
+#past-tiers { margin: 0; padding: 0; list-style: none }
+#past-tiers li { display: flex; justify-content: space-between; padding: 6px 4px; border-bottom: 1px solid var(--ui-line); font-variant-numeric: tabular-nums }
 #plan-note .ui-btn { margin-top: 8px }
 #lucky { margin-top: 8px }
-#lucky summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; font-weight: 700; line-height: 1.5; cursor: pointer }
+summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; font-weight: 700; line-height: 1.5; cursor: pointer }
 #lucky .label { margin-top: 14px }
 #lucky .num:disabled { opacity: .5; cursor: default }
 
@@ -84,8 +91,6 @@ select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var
 .num:focus-visible, select:focus-visible, summary:focus-visible, .source:focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
 
 /* 中獎機率 */
-.odds .any { margin: 4px 0 8px }
-.odds .any strong { color: var(--ui-main); font-size: 18px }
 table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.4 }
 th, td { padding: 7px 4px; border-bottom: 1px solid var(--ui-line); text-align: left; white-space: nowrap }
 thead th { color: var(--ui-dim); font-size: 14px; font-weight: 400 }

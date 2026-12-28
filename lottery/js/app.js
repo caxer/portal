@@ -1,11 +1,12 @@
 // 樂透對獎：下期與建議號碼、選號、存在這台裝置、對台灣彩券的開獎資料。文字一律用 textContent。
-import { GAMES } from './games.js?v=c3fa6b5318f2374d';
-import { anyPrize, need, odds, percent } from './odds.js?v=c3fa6b5318f2374d';
-import { fetchDraws, monthsBack, monthsFor, nextDraw, taipeiDay } from './draws.js?v=c3fa6b5318f2374d';
-import { MAX_LUCKY, NEEDS_DRAWS, PLANS, RECENT as SPAN, recentDraws, suggestPlan } from './plans.js?v=c3fa6b5318f2374d';
-import { POPULARITY } from './popularity-data.js?v=c3fa6b5318f2374d';
-import { check } from './check.js?v=c3fa6b5318f2374d';
-import * as store from './store.js?v=c3fa6b5318f2374d';
+import { GAMES } from './games.js?v=e245cb781e32710f';
+import { anyPrize, need, odds, percent } from './odds.js?v=e245cb781e32710f';
+import { fetchDraws, monthsFor, monthsSince, nextDraw, taipeiDay } from './draws.js?v=e245cb781e32710f';
+import { MAX_LUCKY, NEEDS_DRAWS, PLANS, RECENT as SPAN, recentDraws, suggestPlan } from './plans.js?v=e245cb781e32710f';
+import { POPULARITY } from './popularity-data.js?v=e245cb781e32710f';
+import { check } from './check.js?v=e245cb781e32710f';
+import { backtest, oldDraws, timeline } from './history.js?v=e245cb781e32710f';
+import * as store from './store.js?v=e245cb781e32710f';
 
 const RECENT = 10; // 可以選的已開獎期數
 const SHOWN = 3; // 我的號碼先顯示幾組
@@ -23,8 +24,8 @@ const dateText = date => { const [y, m, d] = date.split('-').map(Number); return
 const money = n => Math.round(n).toLocaleString('en-US');
 
 // 每種彩券各記各的：開獎資料、選到一半的號碼、期別（next 是下一期）、方案、幸運號碼；
-// older 是統計才補讀的舊月份，讀過就留著；history 是它的狀態：idle、loading、error
-const states = Object.fromEntries(Object.keys(GAMES).map(id => [id, { plan: store.loadPlan(GAMES[id]), lucky: store.loadLucky(GAMES[id]), months: [], older: { months: [], draws: [] }, history: 'idle', status: 'loading', draws: [], next: null, main: new Set(), extra: null, period: 'next', suggested: null, turn: 0, at: 0 }]));
+// older 是資料檔之後、這兩個月之前要補讀的月份，讀過就留著；history 是它的狀態：idle、loading、error
+const states = Object.fromEntries(Object.keys(GAMES).map(id => [id, { old: oldDraws(GAMES[id]), plan: store.loadPlan(GAMES[id]), lucky: store.loadLucky(GAMES[id]), months: [], older: { months: [], draws: [] }, history: 'idle', status: 'loading', draws: [], next: null, main: new Set(), extra: null, period: 'next', suggested: null, turn: 0, at: 0 }]));
 let game = GAMES[store.loadGame()], tickets = store.loadTickets(), showAll = false, removed = null;
 const now = () => states[game.id];
 const fresh = () => Date.now() - now().at < STALE;
@@ -70,14 +71,13 @@ function renderPlans() {
     input.checked = input.value === plan;
     input.disabled = NEEDS_DRAWS.has(input.value) && blocked(state);
   }
-  const lines = [el('p', '', PLANS[plan].note)];
-  if (NEEDS_DRAWS.has(plan) && state.suggested?.upto) lines.push(el('p', '', `統計到第 ${state.suggested.upto} 期${game.extraMax ? '，第二區另外統計' : ''}。`));
+  const lines = [el('p', '', PLANS[plan].note + (NEEDS_DRAWS.has(plan) && game.extraMax ? '第二區另計。' : ''))];
   if (blocked(state)) {
     lines.push(el('p', 'bad', `讀不到最近 ${SPAN} 期開獎，近期常開、很久沒開先不能用。`));
     if (state.status === 'ready') {
       const retry = el('button', 'ui-btn', '重試');
       retry.type = 'button'; retry.id = 'retry-plans';
-      retry.addEventListener('click', () => { state.history = 'idle'; refreshSuggested(game); renderSuggested(); });
+      retry.addEventListener('click', () => { state.history = 'idle'; refreshSuggested(game); loadHistory(game); renderSuggested(); });
       lines.push(retry);
     }
   }
@@ -98,17 +98,34 @@ function renderLucky() {
 /** 只跟彩券種類有關：換方案、換號碼都不會變。 */
 function renderOdds() {
   const any = anyPrize(game);
-  $('plan-any').textContent = odds(any); $('plan-top').textContent = odds(game.tiers[0].p);
-  $('odds-any').textContent = `${odds(any)}（${percent(any)}）`;
+  $('any-percent').textContent = percent(any); $('any-odds').textContent = odds(any); $('top-odds').textContent = odds(game.tiers[0].p);
   $('odds-rows').replaceChildren(...game.tiers.map(t => {
     const name = el('th', '', t.name); name.scope = 'row';
     return el('tr', '', name, el('td', '', need(game, t)), el('td', '', odds(t.p)));
   }));
 }
 
+const monthText = date => `${date.slice(0, 4)}/${Number(date.slice(5, 7))}`;
+
+/** 每次都照畫面上這組重算。近期常開、很久沒開是看最近 50 期挑的，那 50 期不算進去，不然會虛高或虛低。 */
+function renderPast() {
+  const state = now(), { suggested } = state;
+  $('past').hidden = $('past-more').hidden = !suggested;
+  if (!suggested) return;
+  const picked = NEEDS_DRAWS.has(suggested.plan), all = drawsOf(state), r = backtest(game, suggested, picked ? all.slice(0, -SPAN) : all), [best] = r.tiers;
+  $('past-rate').textContent = percent(r.rate);
+  $('past-times').textContent = `過去 ${money(r.total)} 期會中 ${r.times} 次`;
+  $('past-range').textContent = `${monthText(r.from.date)} 到 ${monthText(r.to.date)}${picked ? `，不含挑號用的最近 ${SPAN} 期` : ''}`;
+  $('past-best').textContent = best ? `中過最好的是${best.name}，${best.count} 次` : '沒有中過任何獎';
+  $('past-tiers').replaceChildren(...(best ? r.tiers.map(t => el('li', '', el('span', '', t.name), el('span', '', `${t.count} 次`))) : [el('li', '', '沒有中過任何獎')]));
+  const short = blocked(state) ? `之後的開獎讀不到，只算到第 ${r.to.period} 期。` : '';
+  if (short) $('past-range').append(el('span', 'bad', `。${short}`));
+  $('past-basis').textContent = `第 ${r.from.period} 期到第 ${r.to.period} 期，每期買這一組，都用現在的獎項規則算。`;
+}
+
 function renderSuggested() {
   const { suggested, plan } = now();
-  renderPlans(); renderLucky();
+  renderPlans(); renderLucky(); renderPast();
   $('suggested').replaceChildren(suggested ? balls(game, suggested) : el('p', '', plan === 'lucky' ? '先在下面選幸運號碼。' : `讀取最近 ${SPAN} 期…`));
   $('another').disabled = $('use').disabled = !suggested;
 }
@@ -118,36 +135,40 @@ function refreshSuggested(g, force = false) {
   const state = states[g.id], plan = planOf(state), period = state.next?.period ?? null, last = state.suggested ?? store.loadSuggested(g);
   const sameLucky = () => state.lucky.main.length > 0 && state.lucky.main.every(n => last.main.includes(n)) && (!state.lucky.extra || state.lucky.extra === last.extra);
   const keep = last && !force && last.plan === plan && (period === null || last.period === null || last.period === period) && (plan !== 'lucky' || sameLucky());
-  let made = last, upto = last?.upto ?? null;
+  let made = last;
   if (!keep) {
     const draws = NEEDS_DRAWS.has(plan) ? recentOf(state) : null;
     if ((NEEDS_DRAWS.has(plan) && !draws) || (plan === 'lucky' && !state.lucky.main.length)) {
       state.suggested = null;
-      if (NEEDS_DRAWS.has(plan) && state.status === 'ready') loadHistory(g);
       return;
     }
     made = suggestPlan(plan, g, { popularity: POPULARITY[g.id], draws, lucky: state.lucky, last });
-    upto = draws ? draws.at(-1).period : null;
   }
-  state.suggested = { main: made.main, extra: made.extra, period: period ?? last?.period ?? null, plan, upto };
+  state.suggested = { main: made.main, extra: made.extra, period: period ?? last?.period ?? null, plan };
   store.saveSuggested(g, state.suggested);
 }
 
-const recentOf = state => (state.status === 'ready' ? recentDraws([...new Map([...state.older.draws, ...state.draws].map(d => [d.period, d])).values()].sort((a, b) => a.period - b.period)) : null);
+/** 資料檔接上讀到的期數。recentOf 要接到官方最新一期才給，不拿舊的當最近 50 期。 */
+const drawsOf = state => timeline(state.old, [...state.older.draws, ...state.draws]);
+function recentOf(state) {
+  if (state.status !== 'ready') return null;
+  const all = drawsOf(state);
+  return all.at(-1).period >= state.draws.at(-1).period ? recentDraws(all) : null;
+}
 
-/** 補讀統計要的舊月份：只讀還沒讀過的，選了要統計的方案才讀。 */
+/** 資料檔放久了，補讀它和這兩個月之間的月份；接得上就不讀，失敗了等使用者按重試。 */
 async function loadHistory(g) {
   const state = states[g.id];
-  if (state.history === 'loading') return;
+  if (state.status !== 'ready' || state.history !== 'idle' || recentOf(state)) return;
   state.history = 'loading';
   let failed = false;
   try {
-    const { older } = state, need = monthsBack(taipeiDay(), 6).filter(month => !state.months.includes(month) && !older.months.includes(month));
+    const { older } = state, need = monthsSince(state.old.at(-1).date, taipeiDay()).filter(month => !state.months.includes(month) && !older.months.includes(month));
     if (need.length) { older.draws.push(...await fetchDraws(g, need)); older.months.push(...need); }
     failed = state.status === 'ready' && !recentOf(state);
   } catch { failed = true; }
   state.history = failed ? 'error' : 'idle';
-  if (!state.suggested) refreshSuggested(g, true);
+  refreshSuggested(g, !state.suggested);
   if (g === game) renderSuggested();
 }
 
@@ -300,7 +321,7 @@ async function load(g) {
     state.status = 'error';
   }
   refreshSuggested(g);
-  if (g === game) render();
+  if (g === game) { render(); loadHistory(g); }
 }
 
 function render() { renderNext(); renderSuggested(); renderPicked(); renderPeriods(); renderTickets(); }
@@ -313,7 +334,7 @@ function show(id) {
   if (!now().suggested) refreshSuggested(game);
   renderGrid(); renderOdds();
   $('lucky').open = !now().lucky.main.length;
-  if (now().status !== 'error' && fresh()) render(); else load(game);
+  if (now().status !== 'error' && fresh()) { render(); loadHistory(game); } else load(game);
 }
 
 for (const tab of $('tabs').children) tab.addEventListener('click', () => { store.saveGame(tab.dataset.game); show(tab.dataset.game); });
