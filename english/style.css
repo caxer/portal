@@ -1,0 +1,96 @@
+/* 外殼的版面，以及把 extra/ 三個模組套上共用樣式（../STYLE.md）。extra/ 放模組本身的樣式，手機的外觀寫在這裡。 */
+
+/* 模組用到的變數 → 共用的顏色 */
+body {
+  --bg: var(--ui-bg); --paper: var(--ui-field); --ink: var(--ui-ink); --muted: var(--ui-dim); --line: var(--ui-line);
+  --accent: var(--ui-main); --accent-ink: var(--ui-on-main); --accent-soft: var(--ui-soft); --sun: var(--ui-main); --sun-soft: var(--ui-soft); --amber: var(--ui-ink);
+  --green: var(--ui-main); --green-soft: var(--ui-soft); --red: var(--ui-bad); --red-soft: var(--ui-soft);
+  --font-ui: var(--ui-font); --font-en: var(--ui-font); --r-card: var(--ui-radius); --r-btn: var(--ui-radius); --shadow: none;
+  --space-control: 8px; --space-content: 12px; --space-section: 16px;
+}
+
+/* ---------- 版面 ---------- */
+.ui-bar { position: sticky; top: 0; z-index: 3 }
+#slow[aria-pressed=true] { background: var(--ui-main); color: var(--ui-on-main) }
+#tabs { position: sticky; top: var(--ui-bar-full); z-index: 2; background: var(--ui-bg); padding: 0 max(4px, env(safe-area-inset-right)) 0 max(4px, env(safe-area-inset-left)) }
+.wrap { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+.wrap *, .wrap *::before, .wrap *::after { box-sizing: border-box }
+.wrap button, .wrap input, .wrap select, .wrap textarea { font-family: inherit }
+.wrap [hidden] { display: none !important }
+#content { min-width: 0; line-height: 1.6; overflow-wrap: anywhere }
+/* 按喇叭時多半已經往下捲，所以黏在分頁列下面 */
+#notice { position: sticky; top: calc(var(--ui-bar-full) + 60px); z-index: 1; display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 12px 12px 12px 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-soft) }
+#notice span { flex: 1; min-width: 0 }
+#notice .ui-btn { flex: none; background: var(--ui-main); color: var(--ui-on-main) }
+.side { min-width: 0; margin-bottom: 12px }
+.side h2 { display: none }
+.side .ui-btn { width: 100%; margin-top: 8px }
+.side .tense-matrix { margin-top: 12px }
+.side .guide-button { margin-top: 12px }
+@media (max-width: 959px) {
+  .side .view-switch { grid-template-columns: 1fr 1fr }
+  .side:not(.open) :is(.tense-matrix, .guide-button) { display: none }
+}
+@media (min-width: 960px) {
+  .wrap { padding: 20px 24px 32px }
+  .side:not([hidden]) + #content { min-width: 0 }
+  .layout:has(.side:not([hidden])) { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 20px; align-items: start }
+  #pick { display: none }
+}
+
+/* ---------- 模組共用的元件 ---------- */
+.sheet-head, .panel { display: grid; gap: 12px; min-width: 0; padding: 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-card-radius); background: var(--ui-field) }
+.sheet-head h2 { margin: 0; font: 400 24px/1.35 var(--ui-title) }
+.wrap .panel h3 { font: 400 20px/1.4 var(--ui-title) }
+.note { margin: 0; color: var(--ui-dim); font-size: 15px }
+.chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-soft); color: var(--ui-ink); font-size: 16px; font-weight: 700; line-height: 1.4; cursor: pointer; touch-action: manipulation }
+.chip small { font-size: 14px }
+.chip[aria-pressed=true], .btn.primary { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
+.btn:disabled { opacity: .5; cursor: default }
+.btn.good { border: 2px solid var(--ui-main); color: var(--ui-main) }
+.btn.bad { border: 2px solid var(--ui-bad); color: var(--ui-bad) }
+.pill { justify-self: start; padding: 2px 10px; border-radius: 99px; background: var(--ui-soft); color: var(--ui-dim); font-size: 14px }
+.field { display: grid; gap: 6px; font-size: 15px }
+.empty { padding: 28px 16px; color: var(--ui-dim); text-align: center }
+.end-msg { margin: 0; font: 400 24px/1.4 var(--ui-title) }
+.history-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none }
+.history-list li { padding: 8px 12px; border-radius: var(--ui-radius); background: var(--ui-soft) }
+.spk { display: inline-grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--ui-line); border-radius: 50%; background: var(--ui-field); color: var(--ui-main); vertical-align: middle; cursor: pointer; touch-action: manipulation }
+.spk svg { width: 20px; height: 20px }
+.speaking { background: var(--ui-main) !important; color: var(--ui-on-main) !important }
+.wrap :focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
+.wrap summary { min-height: 44px; padding: 10px 0; font-weight: 700 }
+.wrap a { display: inline-block; padding: 10px 0 }
+
+/* ---------- 各模組 ---------- */
+.verb-page :is(input, select), .grammar-page :is(select, textarea) { min-height: 48px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); font-size: 16px }
+.verb-page .verb-filters .btn { flex: 0 0 auto }
+@media (max-width: 599px) {
+  .verb-page .verb-filters { display: grid; grid-template-columns: 1fr 1fr }
+  .verb-page .verb-filters > :is(:first-child, .btn) { grid-column: 1 / -1 }
+  .verb-page .verb-filters :is(input, select) { width: 100%; min-width: 0 }
+  .verb-forms dd { display: grid; justify-items: start; gap: 6px }
+}
+.verb-forms dt { font-size: 14px }
+.grammar-course { border-radius: var(--ui-radius); font-size: 16px }
+.grammar-option { justify-content: flex-start; background: var(--ui-field); font-weight: 400 }
+.grammar-option:disabled { opacity: 1 }
+.grammar-page .grammar-play { min-height: 54px }
+.verb-usage > div, .verb-forms > div, .grammar-rules article, .grammar-example, .grammar-correction { background: var(--ui-soft) }
+
+.tense-controls .view-switch { padding: 0; border: 0; background: none }
+.tense-controls .view-switch button { border: 1px solid var(--ui-line); font-weight: 700 }
+.tense-controls .tense-row button strong { font-size: 16px }
+.tense-controls .tense-row button { background: var(--ui-field) }
+.tense-controls .matrix-level, .tense-app :is(.lesson-kicker, .level-badge, .sentence-label, .timeline-heading > span, .answer-option > span) { font-size: 13px; letter-spacing: 0 }
+.tense-app :is(h2, h3, h4) { font-family: var(--ui-title); font-weight: 400 !important; letter-spacing: 0 !important }
+.tense-app :is(.scene-label, .time-label, .scene-picker button, .lesson-name, .listen, .formula-box > span, .formula-box p.formula-detail, .timeline-heading strong, .timeline-labels, .lesson-timeline > p, .clue-box strong, .clue-box p, .lesson-actions > span, .question-meta, .question-bottom > span, .sentence-slot > span, .source-notes) { font-size: 15px }
+.tense-app :is(.outline-button, .text-button, .question-context, .feedback, .review-item p, .tip-details) { font-size: 16px }
+.tense-app :is(button, .word-chip) { min-height: 44px; min-width: 44px }
+.tense-app .listen { min-height: 44px; padding: 3px 8px; border-radius: var(--ui-radius) }
+.tense-app .answer-option:disabled:not(.correct, .incorrect) { opacity: 1; color: var(--ui-dim) }
+.tense-app :is(.answer-option.correct, .answer-option.incorrect) { border-width: 2px }
+.tense-app dialog { box-shadow: none }
+@media (min-width: 960px) { .tense-controls .view-switch { grid-template-columns: 1fr 1fr } }
+@media (prefers-reduced-motion: reduce) { .wrap * { transition: none !important } }

@@ -1,0 +1,61 @@
+/* 外殼的版面，以及把 math-playground/math-playground.css 套上共用樣式（../STYLE.md）。
+   那個檔案放模組本身的樣式，手機的外觀寫在這裡。 */
+
+/* 模組用到的變數 → 共用的顏色。各分類不分色，靠圖示和名稱分辨；課程圖維持自己的顏色。 */
+body {
+  --bg: var(--ui-bg); --paper: var(--ui-field); --ink: var(--ui-ink); --muted: var(--ui-dim); --line: var(--ui-line);
+  --accent: var(--ui-main); --accent-ink: var(--ui-on-main); --accent-soft: var(--ui-soft);
+  --math: var(--ui-main); --zh: var(--ui-main); --amber: var(--ui-main); --green: var(--ui-main); --violet: var(--ui-main); --red: var(--ui-bad);
+  --math-soft: var(--ui-soft); --zh-soft: var(--ui-soft); --sun-soft: var(--ui-soft); --green-soft: var(--ui-soft); --violet-soft: var(--ui-soft); --red-soft: var(--ui-soft);
+  --font-ui: var(--ui-font); --r-card: var(--ui-radius); --r-btn: var(--ui-radius); --shadow: none; --space-control: 8px;
+}
+
+/* ---------- 版面 ---------- */
+.ui-bar { position: sticky; top: 0; z-index: 2 }
+main { min-width: 0; padding: 12px max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+.side { box-sizing: border-box; padding: 12px; background: var(--ui-bg); overflow-y: auto; overscroll-behavior: contain }
+.side * { box-sizing: border-box }
+@media (min-width: 960px) {
+  #menu { display: none }
+  .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); max-width: 1500px; margin: 0 auto }
+  .side { position: sticky; top: var(--ui-bar-full); height: calc(100vh - var(--ui-bar-full)); border-right: 1px solid var(--ui-line) }
+  main { padding: 20px 24px 32px }
+}
+/* 手機：選課蓋住整個內容，選了就收起 */
+@media (max-width: 959px) {
+  .side { display: none; position: fixed; inset: var(--ui-bar-full) 0 0; z-index: 1; padding: 12px max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)) }
+  .menu-open { overflow: hidden }
+  .menu-open .side { display: block }
+}
+
+/* ---------- 選課 ---------- */
+.mp-controls h2 { margin: 0 0 8px; font: 400 18px/1.4 var(--ui-title) }
+.mp-controls .map-tab { margin-bottom: 8px; border-color: var(--ui-line) }
+.mp-controls button { font-family: inherit }
+.mp-controls summary { min-height: 44px; font-size: 16px }
+.mp-controls .lesson-tab { padding-right: 34px }
+.mp-controls .lesson-tab > span:last-child { font-size: 16px }
+.mp-controls .topic-count, .mp-controls summary small, .mp-controls .lesson-tab small { font-size: 13px }
+.mp-controls .lesson-tab small, .mp-controls .tab-number { opacity: 1; color: var(--ui-dim) }
+.mp-controls .lesson-tab[aria-pressed=true] :is(small, .tab-number) { color: inherit }
+.mp-controls .tab-number { font-size: 13px }
+.mp-controls .tab-symbol.long, .mp-app .real-world-icon.long { width: auto; min-width: 33px; padding: 0 4px; font-size: 13px }
+
+/* ---------- 字級：內文 16px，小字至少 13px ---------- */
+.mp-app { font-size: 16px }
+.mp-app :is(.workspace-heading h2, .lesson-intro h3) { font-family: var(--ui-title); font-weight: 400; letter-spacing: 0 }
+.mp-app :is(.lesson-intro p, .tech-item p, .teach-row, .formal-math p, .classroom-tips ol, .quiz-card h3, .quiz-options button, .quiz-feedback, .choice-group button, .play-button, .control-card label, .choice-label, .real-world strong, .tech-item b) { font-size: 16px; line-height: 1.7 }
+.mp-app :is(.route-context, .result-card p, .simple-explain, .chart-caption, .real-world p, .nav-step, .track-card p, .map-help, .path-name, details summary, #catalog-count, #catalog-empty, .concept-chip, .path-start) { font-size: 15px }
+.mp-app :is(.section-kicker, .lesson-position, .lesson-pill, .grade-pill, .prerequisite-strip > span, .prerequisite-strip > small, .back-map, .scene-tag, .visual-legend, .control-eyebrow, .result-card > span, .teach-row b, .quiz-kicker, .related, .concept-chip span, .track-card small, .path-name small, .path-arrow) { font-size: 13px }
+.mp-app .formal-math .formula { font-size: 17px }
+/* 投影模式要比平常大 */
+.mp-app.projector :is(.lesson-intro p, .tech-item p, .teach-row, .formal-math p, .quiz-card h3, .quiz-options button, .quiz-feedback, .choice-group button, .play-button, .control-card label, .choice-label, .real-world strong, .tech-item b) { font-size: 19px }
+.mp-app.projector :is(.route-context, .result-card p, .simple-explain, .chart-caption, .visual-top, .real-world p, .nav-step, .concept-chip) { font-size: 17px }
+.mp-app.projector .formal-math .formula { font-size: 21px }
+
+/* ---------- 手指點得到：至少 44px ---------- */
+.mp-app :is(.concept-chip, .nav-step, .path-start, .projector-toggle, .back-map, .play-button, .choice-group button, .quiz-options button, .route-context select, .catalog-controls :is(input, select)) { min-height: 44px }
+.mp-app :is(.choice-group, .quiz-options) button { min-width: 44px }
+.mp-app input[type=range] { min-height: 44px; margin: 0 }
+.mp-app details summary { padding: 11px 0 }
+.mp-app :focus-visible, .mp-controls :focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }

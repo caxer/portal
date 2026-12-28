@@ -1,4 +1,4 @@
-import{TOOLS,GROUPS}from'./tools.js?v=59fcee6e8916a28f';
+import{TOOLS,GROUPS}from'./tools.js?v=e84fc42d3db80a00';
 const $=i=>document.getElementById(i);
 /* 首頁先畫好，不等下面的程式載入 */
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="6" y="11" width="12" height="8.5" rx="2"/></svg>';
@@ -10,8 +10,8 @@ function pickView(){const c=location.hash.slice(1).split('&').includes('cards');
 pickView();
 /* 正式版用專屬連結解鎖的 API key 直接請 Claude 畫（unlock.js）；claude.ai 試用版（有 mode=claude 標記）改用看頁者的 Claude 額度 */
 const PLAN=!!document.querySelector('meta[name=mode][content=claude]');
-const api=PLAN?null:await import('./unlock.js?v=59fcee6e8916a28f');
-const voice=PLAN?null:await import('./listen.js?v=59fcee6e8916a28f');
+const api=PLAN?null:await import('./unlock.js?v=e84fc42d3db80a00');
+const voice=PLAN?null:await import('./listen.js?v=e84fc42d3db80a00');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('cardmaker.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cardmaker.'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('cardmaker.'+k)}catch{}}};
 const SIZE={
   phone:{w:1080,h:1920,text:{x:80,y:130,w:920,h:760},art:'下半部，y 從 940 到 1920'},

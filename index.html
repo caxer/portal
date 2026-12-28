@@ -5,7 +5,7 @@
 <!-- 就算哪天出現 XSS，也只能連 Claude，不能把資料送去別處 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>隨身工具箱</title>
-<meta name="claude:search" content="手機用的小工具入口。像手機桌面的圖示分成學習和生活兩類，連到隨身小老師、魔術方塊手冊、圖卡產生器、全家紫微合盤和樂透對獎。圖卡產生器可以打字或用說的，選手機直式或方形、可愛或長輩風格，由 Claude 畫成可以分享的圖片。">
+<meta name="claude:search" content="手機用的小工具入口。像手機桌面的圖示分成學習和生活兩類，連到隨身小老師、魔術方塊手冊、數學遊樂場、英文練習、圖卡產生器、全家紫微合盤、樂透對獎和統一發票對獎。圖卡產生器可以打字或用說的，選手機直式或方形、可愛或長輩風格，由 Claude 畫成可以分享的圖片。">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -17,7 +17,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="shared/app.css?v=fdaa07ec34c3de76">
 <script defer src="shared/app.js?v=fdaa07ec34c3de76"></script>
-<script defer src="js/open-guide.js?v=59fcee6e8916a28f"></script>
+<script defer src="js/open-guide.js?v=e84fc42d3db80a00"></script>
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -68,8 +68,8 @@ dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
 @media(min-width:760px){.app{grid-template-columns:1fr 1fr}.view{height:min(68vh,640px)}.stage,.form{padding:24px 28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="js/app.js?v=59fcee6e8916a28f">
-<link rel="modulepreload" href="js/tools.js?v=59fcee6e8916a28f">
+<link rel="modulepreload" href="js/app.js?v=e84fc42d3db80a00">
+<link rel="modulepreload" href="js/tools.js?v=e84fc42d3db80a00">
 </head>
 <body>
 <main class="home" id="home"><h1>隨身工具箱</h1><nav id="tools" aria-label="工具"></nav><div id="locked" hidden></div></main>
@@ -121,6 +121,6 @@ dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
   <label class="f">畫圖的模型<select id="model"><option value="claude-opus-5-6">Claude Opus 5.6（畫得較細）</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6（單價一半）</option></select></label>
   <button class="ui-btn" id="saveset" value="ok">完成</button>
 </form></dialog>
-<script type="module" src="js/app.js?v=59fcee6e8916a28f"></script>
+<script type="module" src="js/app.js?v=e84fc42d3db80a00"></script>
 </body>
 </html>

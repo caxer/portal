@@ -1,0 +1,116 @@
+/* 顏色與標題列、按鈕、分頁在 ../shared/app.css（見 STYLE.md）。 */
+[hidden] { display: none !important }
+main, main * { box-sizing: border-box }
+main { max-width: 1000px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); line-height: 1.5 }
+h2, h3, p, dl, dd, ul { margin: 0; padding: 0 }
+h2 { font: 400 22px/1.35 var(--ui-title) }
+h3 { font: 400 19px/1.35 var(--ui-title) }
+.period { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; margin-bottom: 8px }
+#claim, .small { color: var(--ui-dim); font-size: 14px }
+#claim.over { color: var(--ui-bad); font-weight: 700 }
+#notice { margin-bottom: 12px; padding: 12px 16px; border-radius: var(--ui-radius); background: var(--ui-soft) }
+.foot { margin-top: 16px }
+.card { padding: 12px 16px; border: 1px solid var(--ui-line); border-radius: var(--ui-card-radius); background: var(--ui-field) }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 8px }
+main a:not(.ui-btn) { display: inline-flex; align-items: center; min-height: 44px; color: var(--ui-main) }
+
+/* ---------- 對獎 ---------- */
+.play { max-width: 420px; margin: 0 auto }
+.ask { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+#ask { color: var(--ui-dim) }
+#scan-open { padding: 8px 12px }
+#scan-open svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round }
+#slots { display: flex; justify-content: center; gap: 8px; margin: 6px 0; font-variant-numeric: tabular-nums }
+#slots span { display: grid; place-items: center; width: 64px; height: 68px; border: 2px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); font-size: 40px; font-weight: 700; line-height: 1 }
+#slots.full { gap: 4px }
+#slots.full span { flex: 1; width: auto; min-width: 0; max-width: 48px; font-size: 28px }
+#slots .now { border-color: var(--ui-main) }
+#result { display: grid; align-content: center; justify-items: center; min-height: 68px; margin: 8px 0; padding: 6px 12px; border-radius: var(--ui-radius); text-align: center }
+#result b { font-size: 20px }
+#result span { color: var(--ui-dim); font-size: 15px }
+#result.maybe { background: var(--ui-soft); outline: 2px solid var(--ui-main) }
+#result.win { background: var(--ui-main); color: var(--ui-on-main) }
+#result.win span { color: inherit }
+#keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+#keys button { min-height: 60px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); font: 700 28px/1 var(--ui-font); cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none }
+#keys .tool { background: var(--ui-soft); font-size: 18px }
+#keys button:active { background: var(--ui-soft) }
+#skip { width: 100%; margin-top: 8px }
+.side { display: grid; gap: 12px; align-content: start; min-width: 0; margin-top: 16px }
+#hits { list-style: none }
+#hits li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 8px 0; border-top: 1px solid var(--ui-line); font-variant-numeric: tabular-nums }
+#hits .none { color: var(--ui-dim) }
+#numbers { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin-bottom: 8px; font-variant-numeric: tabular-nums }
+#numbers dt { grid-column: 1; color: var(--ui-dim) }
+#numbers dd { grid-column: 2; font-size: 18px }
+#numbers dd b { color: var(--ui-main) }
+summary { min-height: 44px; padding: 10px 0; font: 400 19px/1.35 var(--ui-title); cursor: pointer }
+table { width: 100%; margin-bottom: 8px; border-collapse: collapse; font-size: 15px }
+th, td { padding: 6px 8px 6px 0; border-top: 1px solid var(--ui-line); text-align: left; vertical-align: top }
+th, td:nth-child(2) { white-space: nowrap }
+
+/* ---------- 輸入這一期的號碼 ---------- */
+#enter { display: grid; gap: 10px; max-width: 480px; margin: 0 auto }
+#enter label { display: grid; grid-template-columns: 7em 1fr; align-items: center }
+#enter input { width: 100%; min-width: 0; min-height: 48px; padding: 0 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); font: 700 20px/1 var(--ui-font); letter-spacing: 2px; font-variant-numeric: tabular-nums }
+#enter input::placeholder { color: var(--ui-dim); font-size: 16px; font-weight: 400; letter-spacing: 0 }
+#enter input[aria-invalid] { border: 2px solid var(--ui-bad) }
+#problem { color: var(--ui-bad); font-weight: 700 }
+#problem:empty { display: none }
+.row { display: flex; gap: 8px }
+.row .ui-main { flex: 1 }
+#cancel { min-height: 54px }
+main :is(button, a, input, summary):focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
+
+/* ---------- 掃描：上面鏡頭、下面結果 ---------- */
+#scan { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; background: var(--ui-bg); color: var(--ui-ink); overflow: hidden }
+#scan, #scan * { box-sizing: border-box }
+#scan p { margin: 0 }
+#scan[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
+#scan header { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px }
+#view { position: relative; min-height: 0; background: #14110f; overflow: hidden }
+#video { display: block; width: 100%; height: 100%; object-fit: cover }
+#aim { position: absolute; bottom: 12px; left: 50%; padding: 6px 14px; border-radius: var(--ui-radius); background: #14110f; color: #fff; font-size: 16px; white-space: nowrap; transform: translateX(-50%) }
+#view:not(.live) :is(#video, #aim), #view.live .off-note { visibility: hidden }
+.off-note { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 16px; background: var(--ui-soft); text-align: center }
+.off-note .ui-btn { background: var(--ui-field) }
+#trouble { display: grid; gap: 4px }
+#trouble b { font-size: 20px }
+.sheet { display: grid; gap: 8px; padding: 12px 16px; line-height: 1.4 }
+#found { display: grid; align-content: center; gap: 8px; min-height: 104px; max-height: 40dvh; padding: 10px 12px; border-radius: var(--ui-radius); background: var(--ui-soft); text-align: center; overflow-y: auto }
+#found:empty::before { content: "掃到就會顯示結果"; color: var(--ui-dim) }
+#found div { display: grid; justify-items: center; text-wrap: balance }
+#found b { font-size: 22px }
+#found strong { font-size: 18px; font-variant-numeric: tabular-nums }
+#found span { color: var(--ui-dim); font-size: 15px }
+#found .ui-btn { margin-top: 6px; background: var(--ui-field) }
+#found.win { background: var(--ui-main); color: var(--ui-on-main) }
+#found.win b { font-size: clamp(22px, 6.6vw, 26px) }
+#found.win span { color: inherit }
+#tally { color: var(--ui-dim); font-size: 15px; text-align: center }
+#tally:empty { display: none }
+#scan :focus-visible, label:has(#photo:focus-visible) { outline: 3px solid var(--ui-main); outline-offset: 2px }
+label:has(#photo) { position: relative }
+#photo { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer }
+
+@media (min-width: 800px) {
+  #check { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start }
+  .play { width: 100%; margin: 0 }
+  .side { margin-top: 0 }
+}
+/* 小手機直放：鍵盤縮一點，不用捲動 */
+@media (max-height: 660px) and (orientation: portrait) { #keys { gap: 6px } #keys button { min-height: 56px } #slots, #result { margin: 4px 0 } }
+/* 手機橫放：左邊看結果、右邊按鍵 */
+@media (max-height: 520px) and (orientation: landscape) {
+  main { padding-top: 8px }
+  #check { display: block }
+  .play { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; gap: 0 16px; max-width: none }
+  #keys { grid-area: 1 / 2 / 5 / 3; align-content: start; gap: 6px }
+  #keys button { min-height: 48px }
+  #slots, #result { margin: 4px 0 }
+  .side { margin-top: 16px }
+  #scan[open] { grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr) }
+  #scan header { grid-column: 1 / 3 }
+  .sheet { align-content: center; overflow-y: auto }
+  #found { max-height: none }
+}

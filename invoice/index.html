@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fffcf8">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>統一發票對獎</title>
+<meta name="claude:search" content="對台灣統一發票：每期輸入一次官方號碼，用相機掃電子發票的 QR code 連續對獎，或用大數字鍵盤輸入末三碼，可能中獎時再補完整 8 碼判定獎別和金額。可切換最近兩期，顯示領獎期限，紀錄只存在這台裝置。">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
+<link rel="stylesheet" href="style.css?v=5b15b62c698949aa">
+<script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
+<script type="module" src="js/app.js?v=5b15b62c698949aa"></script>
+<link rel="modulepreload" href="js/app.js?v=5b15b62c698949aa">
+<link rel="modulepreload" href="js/rules.js?v=5b15b62c698949aa">
+<link rel="modulepreload" href="js/scan.js?v=5b15b62c698949aa">
+</head>
+<body>
+<header class="ui-bar">
+  <a class="ui-back" href="../" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+  <span class="ui-mark" style="--ui-mark:#8a6a3f" aria-hidden="true"></span>
+  <h1 class="ui-name">統一發票對獎</h1>
+</header>
+<div class="ui-tabs" id="tabs" role="tablist" aria-label="發票月份">
+  <button type="button" role="tab" aria-controls="panel"></button>
+  <button type="button" role="tab" aria-controls="panel"></button>
+</div>
+<main id="panel" role="tabpanel">
+  <p id="notice" role="alert" hidden></p>
+  <header class="period">
+    <h2 id="which"></h2>
+    <p id="claim"></p>
+  </header>
+
+  <form id="enter" novalidate hidden>
+    <p>先輸入這一期的中獎號碼，一期一次就好。</p>
+    <a class="ui-btn" id="official" target="_blank" rel="noopener noreferrer">看官方號碼</a>
+    <p class="small">在官方頁全選、複製，再貼進下面任何一格，五組會一次填好。</p>
+    <label>特別獎<input name="special" inputmode="numeric" autocomplete="off" placeholder="8 碼"></label>
+    <label>特獎<input name="grand" inputmode="numeric" autocomplete="off" placeholder="8 碼"></label>
+    <label>頭獎第 1 組<input name="first1" inputmode="numeric" autocomplete="off" placeholder="8 碼"></label>
+    <label>頭獎第 2 組<input name="first2" inputmode="numeric" autocomplete="off" placeholder="8 碼"></label>
+    <label>頭獎第 3 組<input name="first3" inputmode="numeric" autocomplete="off" placeholder="8 碼"></label>
+    <p id="problem" role="alert"></p>
+    <p class="small" id="reset-note" hidden>號碼改了，這一期對過的紀錄會清掉，要重新對。</p>
+    <div class="row"><button class="ui-btn" id="cancel" type="button">取消</button><button class="ui-btn ui-main" type="submit">存起來對獎</button></div>
+    <p class="small">這裡收特別獎 1 組、特獎 1 組、頭獎 3 組。官方那一期開得更多時，請到官方頁核對。</p>
+  </form>
+
+  <div id="check" hidden>
+    <section class="play" aria-label="輸入發票號碼">
+      <div class="ask"><p id="ask"></p><button class="ui-btn" id="scan-open" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>掃描發票</button></div>
+      <div id="slots" aria-hidden="true"></div>
+      <div id="result" role="status"></div>
+      <div id="keys" role="group" aria-label="數字鍵盤"></div>
+      <button class="ui-btn" id="skip" type="button" hidden>先記下，對下一張</button>
+    </section>
+    <div class="side">
+      <section class="card">
+        <div class="head"><h3>對過 <span id="count"></span> 張</h3><button class="ui-btn" id="clear" type="button">清除紀錄</button></div>
+        <ul id="hits"></ul>
+      </section>
+      <section class="card">
+        <div class="head"><h3>這期號碼</h3><button class="ui-btn" id="edit" type="button">改號碼</button></div>
+        <dl id="numbers"></dl>
+        <p class="small" id="saved"></p>
+        <a id="source" target="_blank" rel="noopener noreferrer">和官方頁核對</a>
+      </section>
+      <details class="card"><summary>獎別和金額</summary><table><tbody id="prizes"></tbody></table>
+        <p class="small">一張只領最高的一個獎。三獎以上先扣 20% 所得稅，五獎以上另有 0.4% 印花稅。買受人是公司或機關、沒寫金額的發票不能領。</p></details>
+    </div>
+  </div>
+  <p class="small foot">雲端發票專屬獎不在這裡對，請到官方頁查。號碼和紀錄只存在這台裝置；掃描的畫面不上傳也不存。</p>
+</main>
+<dialog id="scan" aria-labelledby="scan-title">
+  <header><h2 id="scan-title">掃描發票</h2><button class="ui-btn" id="scan-close" type="button">關閉</button></header>
+  <div id="view">
+    <video id="video" playsinline muted aria-label="鏡頭畫面"></video>
+    <p id="aim">對準左邊的 QR code</p>
+    <div class="off-note"><p id="trouble" role="status"></p><button class="ui-btn" id="again" type="button">再試一次</button></div>
+  </div>
+  <div class="sheet">
+    <div id="found" role="status"></div>
+    <p id="tally"></p>
+    <button class="ui-btn ui-main" id="next" type="button" hidden>掃下一張</button>
+    <label class="ui-btn">選照片或拍一張<input id="photo" type="file" accept="image/*"></label>
+  </div>
+</dialog>
+</body>
+</html>

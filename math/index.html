@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fffcf8">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../icon-192.png">
+<title>數學遊樂場</title>
+<meta name="claude:search" content="用生活例子看懂大學數學的互動教學。66 課分 12 類，涵蓋微積分、線性代數、機率統計、傅立葉與 AI 語言模型的數學；每課有可以拖的滑桿、動畫圖解、白話說明、公式和小挑戰，也有 11 條連貫路線與投影模式。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
+<script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
+<link rel="stylesheet" href="math-playground/math-playground.css?v=934ec6c77cd5c7c1">
+<link rel="stylesheet" href="style.css?v=934ec6c77cd5c7c1">
+<script defer src="math-playground/js/core.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/basic.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/calculus.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/linear.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/engineering.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/llm-inference.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/llm-training.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/bridges.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/probability-advanced.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/advanced-calculus.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/lessons/structures.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/js/curriculum.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="math-playground/math-playground.js?v=934ec6c77cd5c7c1"></script>
+<script defer src="app.js?v=934ec6c77cd5c7c1"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="ui-bar top">
+    <a class="ui-back" href="../" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+    <span class="ui-mark" style="--ui-mark:#b5527a" aria-hidden="true"></span>
+    <h1 class="ui-name">數學遊樂場</h1>
+    <button class="ui-btn" id="menu" type="button" aria-expanded="false" aria-controls="lessons">選課</button>
+  </header>
+  <div class="layout">
+    <aside class="side" id="lessons" aria-label="課程"></aside>
+    <main id="content"></main>
+  </div>
+</div>
+</body>
+</html>

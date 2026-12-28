@@ -15,6 +15,10 @@ export const TOOLS = [
       return '<path d="M100 10 157 40V104L100 136 43 104V40Z" fill="#14181f" stroke="#14181f" stroke-width="7" stroke-linejoin="round"/>'
         + q([100, 10], [19, 10], [-19, 10], [Y, Y, W, Y, Y, Y, O, Y, Y]) + q([43, 40], [19, 10], [0, 21.3], [G, R, G, G, G, G, G, G, W]) + q([100, 70], [19, -10], [0, 21.3], [R, R, G, O, R, R, R, R, R]);
     })() },
+  { group: '學習', short: '數學遊樂場', name: '數學遊樂場', note: '拖一拖，看懂大學數學', href: './math/', bg: '#b5527a',
+    art: '<path d="M46 18V122H164" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 74C62 14 84 14 100 74S138 134 156 56" fill="none" stroke="#ffd97a" stroke-width="11" stroke-linecap="round"/><circle cx="100" cy="74" r="16" fill="#fffcf8" stroke="#7c3050" stroke-width="6"/>' },
+  { group: '學習', short: '英文練習', name: '英文練習', note: '動詞、時態和文法', href: './english/', bg: '#2a8787',
+    art: '<path d="M52 20h96a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18H98l-26 26v-26H52a18 18 0 0 1-18-18V38a18 18 0 0 1 18-18Z" fill="#fffcf8"/><text x="100" y="86" text-anchor="middle" font-family="sans-serif" font-size="62" font-weight="700" fill="#1d5f5f">Aa</text>' },
   { group: '生活', short: '圖卡', ai: true, name: '圖卡產生器', note: '一句話變成圖卡', href: '#cards', bg: '#f6d98a',
     art: '<g transform="translate(-8)"><g transform="rotate(-9 74 78)"><rect x="38" y="20" width="68" height="112" rx="8" fill="#fff"/><rect x="44" y="26" width="56" height="100" rx="4" fill="#a9dcf5"/><path d="M44 104q28-16 56 0v22H44Z" fill="#fff"/><circle cx="72" cy="90" r="17" fill="#ffe9d2"/><path d="m58 80 1-14 10 8ZM86 80l-1-14-10 8Z" fill="#ffe9d2"/><circle cx="66" cy="89" r="2.4"/><circle cx="78" cy="89" r="2.4"/><path d="M52 40h40M58 50h28" stroke="#d6455d" stroke-width="6" stroke-linecap="round"/></g><g transform="rotate(8 142 84)"><rect x="106" y="46" width="76" height="76" rx="8" fill="#fff"/><rect x="112" y="52" width="64" height="64" rx="4" fill="#ff9d4d"/><path d="M126 64h36" stroke="#fff" stroke-width="7" stroke-linecap="round"/><g fill="#e8307f"><path d="M144 110c-13-10-13-24 0-34 13 10 13 24 0 34Z"/><path d="M142 110c-16 0-23-9-24-20 14 0 22 8 24 20ZM146 110c16 0 23-9 24-20-14 0-22 8-24 20Z" fill="#ff8dba"/></g></g></g>' },
   { group: '生活', short: '紫微合盤', ai: true, name: '全家紫微合盤', note: '看命盤、相處和運勢', href: './ziwei/', bg: '#5d4a86',
@@ -22,4 +26,6 @@ export const TOOLS = [
   { group: '生活', short: '樂透對獎', name: '樂透對獎', note: '選號碼，開獎自動對', href: './lottery/', bg: '#c2674a',
     art: '<g stroke="#8f4530" stroke-width="3">' + [[62, 98, 27, '#fffcf8', '7'], [138, 98, 27, '#ffd97a', '18'], [100, 52, 31, '#fffcf8', '36']]
       .map(([x, y, r, fill, n]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/><text x="${x}" y="${y + 8}" text-anchor="middle" font-family="sans-serif" font-size="23" font-weight="700" fill="#3a2f2a" stroke="none">${n}</text>`).join('') + '</g>' },
+  { group: '生活', short: '發票對獎', name: '統一發票對獎', note: '掃 QR code 或輸入末三碼', href: './invoice/', bg: '#8a6a3f',
+    art: '<path d="M62 14h76v118l-12.7-9-12.7 9-12.6-9-12.7 9-12.6-9L62 132Z" fill="#fffcf8"/><path d="M76 34h48" stroke="#c9b290" stroke-width="7" stroke-linecap="round"/><text x="100" y="78" text-anchor="middle" font-family="sans-serif" font-size="34" font-weight="700" fill="#5a4222">123</text><circle cx="136" cy="104" r="24" fill="#ffd97a" stroke="#8a6a3f" stroke-width="5"/><path d="m125 104 8 8 14-15" fill="none" stroke="#5a4222" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>' },
 ];

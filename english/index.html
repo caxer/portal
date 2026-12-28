@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fffcf8">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="../icon-192.png">
+<title>英文練習</title>
+<meta name="claude:search" content="給國小高年級到國中的英文練習，分三個分頁：200 個動詞的三態表與填寫練習、看圖學 16 種時態、80 題文法選擇、改寫、翻譯與英聽。可以聽英文朗讀，錯題能重練，進度存在這台裝置。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
+<script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
+<link rel="stylesheet" href="extra/verb-forms.css?v=1ea6835533d19a6c">
+<link rel="stylesheet" href="extra/tense/tense.css?v=1ea6835533d19a6c">
+<link rel="stylesheet" href="extra/grammar-prep.css?v=1ea6835533d19a6c">
+<link rel="stylesheet" href="style.css?v=1ea6835533d19a6c">
+<script defer src="extra/verb-forms.js?v=1ea6835533d19a6c"></script>
+<script defer src="extra/tense/curriculum-extra.js?v=1ea6835533d19a6c"></script>
+<script defer src="extra/tense/tense.js?v=1ea6835533d19a6c"></script>
+<script defer src="extra/grammar-prep-data.js?v=1ea6835533d19a6c"></script>
+<script defer src="extra/grammar-prep.js?v=1ea6835533d19a6c"></script>
+<script type="module" src="js/app.js?v=1ea6835533d19a6c"></script>
+<link rel="modulepreload" href="js/app.js?v=1ea6835533d19a6c">
+<link rel="modulepreload" href="js/speech.js?v=1ea6835533d19a6c">
+<link rel="modulepreload" href="js/timing.js?v=1ea6835533d19a6c">
+<link rel="modulepreload" href="js/voice-settings.js?v=1ea6835533d19a6c">
+</head>
+<body>
+<header class="ui-bar">
+  <a class="ui-back" href="../" aria-label="回到工具箱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></a>
+  <span class="ui-mark" style="--ui-mark:#2a8787" aria-hidden="true"></span>
+  <h1 class="ui-name">英文練習</h1>
+  <button class="ui-btn" id="slow" type="button" aria-pressed="false" title="朗讀放慢，再按一次恢復">慢慢唸</button>
+</header>
+<nav class="ui-tabs" id="tabs" role="tablist" aria-label="練習主題">
+  <button type="button" role="tab" data-topic="verbs" aria-controls="content">動詞三態</button>
+  <button type="button" role="tab" data-topic="tense" aria-controls="content">時態樂園</button>
+  <button type="button" role="tab" data-topic="grammar" aria-controls="content">文法練習</button>
+</nav>
+<main class="wrap">
+  <p id="notice" role="status" hidden><span></span><button class="ui-btn" type="button">知道了</button></p>
+  <div class="layout">
+    <aside class="side" id="side" hidden></aside>
+    <div id="content" role="tabpanel"></div>
+  </div>
+</main>
+</body>
+</html>
