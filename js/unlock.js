@@ -1,7 +1,7 @@
 // 專屬連結只在入口開一次，這台裝置的入口、圖卡、小老師、紫微就都能用 AI。
 // 記住的是不可匯出的 CryptoKey（IndexedDB），用它解開公開的 /portal/key.json；Claude API key 與 GitHub token 只放記憶體。
 // 入口、小老師、紫微的 public/js/ 各有一份，來源是 portal；改完在 App 根目錄跑 node scripts/link-key.mjs --sync。
-import './link-key.js?v=9bcb23caa75e8b35';
+import './link-key.js?v=e7152d5b64672096';
 
 const { LinkKey } = globalThis;
 const APPS = { teacher: '小老師', ziwei: '紫微' };

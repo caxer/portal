@@ -5,7 +5,7 @@
 <!-- 就算哪天出現 XSS，也只能連 Claude，不能把資料送去別處 -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>隨身工具箱</title>
-<meta name="claude:search" content="手機用的小工具入口。像手機桌面的圖示分成學習和生活兩類，連到隨身小老師、魔術方塊手冊、數學遊樂場、英文練習、圖卡產生器、全家紫微合盤、樂透對獎和統一發票對獎。圖卡產生器可以打字或用說的，選手機直式或方形、可愛或長輩風格，由 Claude 畫成可以分享的圖片。">
+<meta name="claude:search" content="手機用的小工具入口。像手機桌面的圖示分成學習和生活兩類，連到隨身小老師、魔術方塊手冊、數學遊樂場、英文練習、圖卡產生器、全家紫微合盤、樂透對獎和統一發票對獎。圖卡產生器可以拍照或貼文字，選可愛插畫、手帳筆記、黑板粉筆等風格，由 Claude 整理重點，畫成容易看懂的圖卡。">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -17,7 +17,7 @@
 <meta name="referrer" content="no-referrer">
 <link rel="stylesheet" href="shared/app.css?v=fdaa07ec34c3de76">
 <script defer src="shared/app.js?v=fdaa07ec34c3de76"></script>
-<script defer src="js/open-guide.js?v=9bcb23caa75e8b35"></script>
+<script defer src="js/open-guide.js?v=e7152d5b64672096"></script>
 <style>
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -45,19 +45,20 @@ textarea,input,select{font:inherit;color:inherit;width:100%;border:1.5px solid v
 textarea{resize:vertical;display:block}::placeholder{color:var(--ui-dim);opacity:1}
 #go{width:100%}
 :focus-visible{outline:3px solid var(--ui-main);outline-offset:2px}
-.say{position:relative}.say textarea{padding-right:66px;min-height:104px}
+.say{position:relative;margin-top:10px}#refrow{margin-top:10px}#editor{display:grid;gap:10px}#editor h2{margin:0}.say textarea{padding-right:66px;min-height:104px}
 .mic{position:absolute;right:9px;top:9px;width:48px;height:48px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ui-main);color:var(--ui-on-main);cursor:pointer}
 .mic.on{animation:p 1.1s infinite alternate}@keyframes p{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--ui-main) 35%,transparent)}}
-.chips{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:3px 16px;scrollbar-width:none}
-.chips button{flex:none;font-weight:400}
-.ref{display:flex;align-items:center;gap:10px;margin-top:10px}.ref img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}.ref button{flex:none}.ref small{flex:1}
+.pics{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.pics>button{flex:none}.pics small{flex:1 1 150px}
+.thumbs{display:flex;gap:10px}.thumbs button{position:relative;flex:none;width:64px;height:64px;padding:0;border:0;border-radius:10px;overflow:hidden;background:none;cursor:pointer}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs button::after{content:'×';position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--ui-bg);color:var(--ui-ink);font:700 18px/23px var(--ui-body,sans-serif);text-align:center}
+#fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}#fields .wide{grid-column:1/-1}#fields textarea{resize:none}#left{display:grid;gap:9px;justify-items:center;text-align:center}
 fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:7px;font-weight:700}
-.seg{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:9px}#sizes{grid-template-columns:repeat(3,1fr)}#sizes label{gap:7px;font-size:15px}
 .seg label{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;border:1.5px solid var(--ui-line);border-radius:var(--ui-radius);background:var(--ui-field);cursor:pointer;text-align:center;line-height:1.3;padding:5px 8px}
 .seg input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .seg label:has(:checked){border-color:var(--ui-main);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--ui-main)}
 .seg label:has(:focus-visible){outline:3px solid var(--ui-main);outline-offset:2px}
-.seg s{display:block;border:2.5px solid;border-radius:4px;width:24px;height:24px}.seg s.p{width:17px;height:30px}
+.seg s{display:block;border:2.5px solid;border-radius:4px;height:26px;flex:none}
 .msg{margin:0;padding:11px 14px;border-radius:var(--ui-radius);background:var(--ui-soft)}.msg:empty{display:none}.msg.bad{color:var(--ui-bad)}
 small{color:var(--ui-dim);font-size:14px;display:block}
 .past{display:flex;gap:10px;overflow-x:auto;padding:3px 0}.past button{flex:none;border:0;padding:0;height:112px;background:none;cursor:pointer}.past img{height:100%;border-radius:8px;display:block}
@@ -68,8 +69,8 @@ dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
 @media(min-width:760px){.app{grid-template-columns:1fr 1fr}.view{height:min(68vh,640px)}.stage,.form{padding:24px 28px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<link rel="modulepreload" href="js/app.js?v=9bcb23caa75e8b35">
-<link rel="modulepreload" href="js/tools.js?v=9bcb23caa75e8b35">
+<link rel="modulepreload" href="js/app.js?v=e7152d5b64672096">
+<link rel="modulepreload" href="js/tools.js?v=e7152d5b64672096">
 </head>
 <body>
 <main class="home" id="home"><h1>隨身工具箱</h1><nav id="tools" aria-label="工具"></nav><div id="locked" hidden></div></main>
@@ -85,32 +86,28 @@ dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
   <div class="view"><img id="out" alt="目前的圖卡"><div class="busy" id="busy" hidden><span id="stat" role="status"></span><i><b id="prog"></b></i><button class="ui-btn" id="stop" type="button">取消</button></div></div>
   <div class="row"><button class="ui-btn" id="share" type="button">分享或存圖</button><button class="ui-btn" id="edit" type="button">改字</button></div>
   <small id="hint">也可以長按圖片儲存</small>
+  <p class="msg" id="doubt" hidden>有看不清楚的字，圖上標成〔？〕。請對照原文，按「改字」補上。</p>
+  <div id="left" hidden><small id="left-text"></small><button class="ui-btn" id="more" type="button">把這些再做一張</button></div>
 </section>
 <section class="form">
   <div id="cards-locked" hidden></div>
-  <div id="editor" hidden class="form" style="padding:0">
-    <label class="f">大字<input id="e-title" autocomplete="off"></label>
-    <label class="f">小字<textarea id="e-body" rows="3"></textarea></label>
-    <small>改字馬上生效，不用重畫，也不花費用。</small>
+  <div id="editor" hidden>
+    <h2>改字</h2>
+    <div id="fields"></div>
+    <small>改字馬上生效，不用重畫，也不花費用。用 ** 夾起來的字會換顏色。</small>
   </div>
   <div>
-    <h2><label for="say">想說什麼？</label></h2>
-    <div class="say"><textarea id="say" rows="3" placeholder="例如：天氣變冷了，提醒大家多穿衣服"></textarea>
+    <h2><label for="say">要整理的內容</label></h2>
+    <div class="pics"><span class="thumbs" id="photo-list" hidden></span><button class="ui-btn" id="photo-add" type="button">拍照或選照片</button><small>課本、筆記、說明書、公告都可以，最多 4 張</small></div>
+    <input type="file" id="photo-file" accept="image/*" multiple aria-label="照片檔案" hidden>
+    <div class="say"><textarea id="say" rows="3" placeholder="也可以把文字貼在這裡"></textarea>
     <button class="mic" id="mic" type="button" aria-label="用說的" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
-    <div class="chips" id="chips"></div>
-    <div class="ref" id="refrow"><img id="refimg" alt="參考圖" hidden><button class="ui-btn" id="refadd" type="button">加參考圖</button><button class="ui-btn" id="refdel" type="button" hidden>拿掉</button><small id="refnote">選照片或拍一張，照它的樣子重新畫</small></div>
-    <input type="file" id="reffile" accept="image/*" aria-label="參考圖檔案" hidden>
   </div>
-  <fieldset><legend>大小</legend><div class="seg">
-    <label><input type="radio" name="size" id="size-p" value="phone" checked><s class="p"></s>手機直式</label>
-    <label><input type="radio" name="size" id="size-s" value="square"><s></s>方形</label></div></fieldset>
-  <fieldset><legend>風格</legend><div class="seg">
-    <label><input type="radio" name="style" id="style-c" value="cute" checked>可愛</label>
-    <label><input type="radio" name="style" id="style-e" value="elder">長輩</label></div></fieldset>
-  <fieldset><legend>卡片上的字</legend><div class="seg">
-    <label><input type="radio" name="words" id="words-a" value="write" checked>幫我寫</label>
-    <label><input type="radio" name="words" id="words-v" value="exact">照我打的</label></div></fieldset>
-  <button class="ui-btn ui-main" id="go" type="button">產生圖卡</button>
+  <fieldset><legend>風格</legend><div class="seg" id="styles"></div>
+    <div class="pics" id="refrow"><span class="thumbs" id="ref-list" hidden></span><button class="ui-btn" id="ref-add" type="button">照別張圖的風格</button><small id="ref-note">只學那張圖的畫風，不會讀它的內容</small></div>
+    <input type="file" id="ref-file" accept="image/*" aria-label="參考圖檔案" hidden></fieldset>
+  <fieldset><legend>大小</legend><div class="seg" id="sizes"></div></fieldset>
+  <button class="ui-btn ui-main" id="go" type="button">整理成圖卡</button>
   <p class="msg" id="msg" role="alert"></p>
   <div><h2>做過的圖卡</h2><div class="past" id="past"></div><small id="pastnote"></small></div>
 </section>
@@ -121,6 +118,6 @@ dialog form{display:grid;gap:14px}label.f{display:grid;gap:5px;font-weight:700}
   <label class="f">畫圖的模型<select id="model"><option value="claude-opus-5-6">Claude Opus 5.6（畫得較細）</option><option value="claude-sonnet-5-6">Claude Sonnet 5.6（單價一半）</option></select></label>
   <button class="ui-btn" id="saveset" value="ok">完成</button>
 </form></dialog>
-<script type="module" src="js/app.js?v=9bcb23caa75e8b35"></script>
+<script type="module" src="js/app.js?v=e7152d5b64672096"></script>
 </body>
 </html>
