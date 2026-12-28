@@ -1,7 +1,8 @@
 // 只存在這台裝置：整個網域共用 localStorage，鍵名一律 lottery. 開頭。讀到壞掉的內容就略過那一筆。
-import { GAMES } from './games.js?v=00d77cdbf72e23a2';
+import { GAMES } from './games.js?v=e1343154bf06d762';
+import { MAX_LUCKY, PLANS } from './plans.js?v=e1343154bf06d762';
 
-const TICKETS = 'lottery.tickets', GAME = 'lottery.game', SUGGESTED = 'lottery.suggested';
+const TICKETS = 'lottery.tickets', GAME = 'lottery.game', SUGGESTED = 'lottery.suggested', PLAN = 'lottery.plan', LUCKY = 'lottery.lucky';
 export const MAX_TICKETS = 20;
 
 const read = key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
@@ -19,9 +20,20 @@ export const sameTicket = (a, b) => a.game === b.game && a.period === b.period &
 export function loadTickets() { const list = read(TICKETS); return Array.isArray(list) ? list.filter(validTicket) : []; }
 export const saveTickets = list => write(TICKETS, list);
 
+const isPlan = id => typeof id === 'string' && Object.hasOwn(PLANS, id);
+/** 每種彩券各記上次選的方案和幸運號碼。 */
+export function loadPlan(game) { const id = read(PLAN)?.[game.id]; return isPlan(id) ? id : 'few'; }
+export const savePlan = (game, id) => write(PLAN, { ...read(PLAN), [game.id]: id });
+export function loadLucky(game) {
+  const t = read(LUCKY)?.[game.id], inRange = (n, max) => Number.isInteger(n) && n >= 1 && n <= max;
+  const main = Array.isArray(t?.main) ? [...new Set(t.main.filter(n => inRange(n, game.max)))].slice(0, MAX_LUCKY).sort((a, b) => a - b) : [];
+  return { main, extra: inRange(t?.extra, game.extraMax) ? t.extra : null };
+}
+export const saveLucky = (game, lucky) => write(LUCKY, { ...read(LUCKY), [game.id]: lucky });
+
 export const loadGame = () => { const id = read(GAME); return typeof id === 'string' && Object.hasOwn(GAMES, id) ? id : 'lotto649'; };
 export const saveGame = id => write(GAME, id);
 
-/** 每種彩券記住目前的建議號碼和它是給哪一期的，重開還是同一組。 */
-export function loadSuggested(game) { const t = read(SUGGESTED)?.[game.id]; return validNumbers(game, t) ? t : null; }
+/** 每種彩券記住目前的建議號碼、它是給哪一期的、用哪個方案、統計到哪一期，重開還是同一組。 */
+export function loadSuggested(game) { const t = read(SUGGESTED)?.[game.id]; return validNumbers(game, t) ? { ...t, plan: isPlan(t.plan) ? t.plan : 'few' } : null; }
 export const saveSuggested = (game, t) => write(SUGGESTED, { ...read(SUGGESTED), [game.id]: t });

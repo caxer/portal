@@ -24,6 +24,20 @@ p { margin: 0; line-height: 1.6; text-wrap: pretty }
 #next .when { font-weight: 700 }
 #next .ui-btn { margin-top: 8px }
 
+/* 建議號碼的方案：六選一，選到的填主色 */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.plan { position: relative; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent }
+.plan span { display: grid; place-items: center; min-height: 44px; padding: 0 4px; border: 1.5px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-soft); color: var(--ui-ink); font-size: 16px; font-weight: 700; white-space: nowrap }
+.plan :checked + span { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
+.plan :disabled + span { border-style: dashed; background: none; color: var(--ui-dim); font-weight: 400; cursor: default }
+.plan :focus-visible + span { outline: 3px solid var(--ui-main); outline-offset: 2px }
+#plan-note { margin: 8px 0 14px }
+#plan-note .ui-btn { margin-top: 8px }
+#lucky { margin-top: 8px }
+#lucky summary { min-height: 44px; padding: 10px 0; box-sizing: border-box; font-weight: 700; line-height: 1.5; cursor: pointer }
+#lucky .label { margin-top: 14px }
+#lucky .num:disabled { opacity: .5; cursor: default }
+
 /* 號碼球：一列 6 或 7 顆，窄畫面一起縮小 */
 .balls { display: flex; align-items: flex-start; gap: 5px; margin: 0; padding: 0; list-style: none }
 .balls li { flex: 0 1 42px; min-width: 0; text-align: center }
@@ -60,10 +74,10 @@ p { margin: 0; line-height: 1.6; text-wrap: pretty }
 }
 .num[aria-pressed=true] { border-color: var(--ui-main); background: var(--ui-main); color: var(--ui-on-main) }
 select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ui-line); border-radius: var(--ui-radius); background: var(--ui-field); color: var(--ui-ink); font-size: 16px }
-#extra-grid { grid-template-columns: repeat(4, 44px); gap: 6px 12px }
+#extra-grid, #lucky-extra-grid { grid-template-columns: repeat(4, 44px); gap: 6px 12px }
 #save { width: 100%; margin-top: 14px }
 #message { min-height: 26px; margin-top: 6px }
-.num:focus-visible, select:focus-visible, .source:focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
+.num:focus-visible, select:focus-visible, summary:focus-visible, .source:focus-visible { outline: 3px solid var(--ui-main); outline-offset: 2px }
 
 @media (max-width: 359px) {
   .ticket .balls { gap: 4px }

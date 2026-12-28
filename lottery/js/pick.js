@@ -1,5 +1,5 @@
 // 少人選的組合怎麼挑，網頁和命令列（lib/popularity.mjs）共用。只影響中獎時幾個人分，不影響中獎機率。
-import { sample } from './math.js?v=00d77cdbf72e23a2';
+import { sample } from './math.js?v=e1343154bf06d762';
 
 export const LOW = 31; // 生日號碼的上限
 export const QUANTILE = 0.02; // 建議號碼從人氣最低的 2% 組合裡隨機挑

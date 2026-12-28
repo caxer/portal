@@ -1,6 +1,6 @@
 // 語音旁白：優先台灣國語，允許語音清單晚到，點「聲音」時試念一句，並提供失敗提示。
-import { readMs, wait } from './timing.js?v=556234cb82a4e1b6';
-import { normalizeVoice } from './voice-settings.js?v=556234cb82a4e1b6';
+import { readMs, wait } from './timing.js?v=59fcee6e8916a28f';
+import { normalizeVoice } from './voice-settings.js?v=59fcee6e8916a28f';
 
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 const keep = new Set(); // Chrome 會把還沒念完的 utterance 回收掉，留著參考

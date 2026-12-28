@@ -1,13 +1,17 @@
-import{TOOLS}from'./tools.js?v=556234cb82a4e1b6';
+import{TOOLS,GROUPS}from'./tools.js?v=59fcee6e8916a28f';
 const $=i=>document.getElementById(i);
 /* 首頁先畫好，不等下面的程式載入 */
-$('tools').innerHTML=TOOLS.map(t=>`<a href="${t.href}"><svg viewBox="0 0 200 150" style="background:${t.bg}" aria-hidden="true">${t.art}</svg><div><b>${t.name}</b><span>${t.note}</span></div></a>`).join('');
+const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="6" y="11" width="12" height="8.5" rx="2"/></svg>';
+const icon=t=>`<a href="${t.href}" title="${t.name}：${t.note}" aria-label="${t.name}，${t.note}"><span class="icon"><svg viewBox="8 -17 184 184" style="background:${t.bg}" aria-hidden="true">${t.art}</svg>${t.ai?LOCK:''}</span><span class="short">${t.short}</span></a>`;
+$('tools').innerHTML=GROUPS.map(g=>`<h2>${g}</h2><div class="tools">${TOOLS.filter(t=>t.group===g).map(icon).join('')}</div>`).join('');
+/* 小鎖蓋在圖示角落，出現和消失都不會推動版面 */
+function showLocks(on){$('tools').classList.toggle('locked',on);for(const t of TOOLS)if(t.ai)$('tools').querySelector(`a[href="${t.href}"]`).setAttribute('aria-label',`${t.name}，${t.note}${on?'，還沒解鎖':''}`)}
 function pickView(){const c=location.hash.slice(1).split('&').includes('cards');$('home').hidden=c;$('cards-view').hidden=!c;return c}
 pickView();
 /* 正式版用專屬連結解鎖的 API key 直接請 Claude 畫（unlock.js）；claude.ai 試用版（有 mode=claude 標記）改用看頁者的 Claude 額度 */
 const PLAN=!!document.querySelector('meta[name=mode][content=claude]');
-const api=PLAN?null:await import('./unlock.js?v=556234cb82a4e1b6');
-const voice=PLAN?null:await import('./listen.js?v=556234cb82a4e1b6');
+const api=PLAN?null:await import('./unlock.js?v=59fcee6e8916a28f');
+const voice=PLAN?null:await import('./listen.js?v=59fcee6e8916a28f');
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('cardmaker.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cardmaker.'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('cardmaker.'+k)}catch{}}};
 const SIZE={
   phone:{w:1080,h:1920,text:{x:80,y:130,w:920,h:760},art:'下半部，y 從 940 到 1920'},
@@ -257,9 +261,12 @@ addEventListener('hashchange',route);route();
 
 /* ---------- 解鎖：專屬連結只在這裡開一次；LINE 等內建瀏覽器先請使用者改用瀏覽器 ---------- */
 if(!PLAN){
-  api.lockNotice($('locked'));api.lockNotice($('cards-locked'));
+  api.lockNotice($('locked'),'',`${TOOLS.filter(t=>t.ai).map(t=>t.short).join('、')}要用專屬連結解鎖一次，其他直接能用。`);api.lockNotice($('cards-locked'));
+  /* 離線時不知道有沒有解鎖過，不畫鎖 */
+  addEventListener('unlockchange',()=>{if(!api.state.busy)showLocks(!api.state.ok&&['','broken','revoked'].includes(api.state.code))});
   (async()=>{
     await OpenGuide.gate();await api.unlock();
+    if(!api.state.ok&&api.returnTo())$('locked').scrollIntoView({block:'nearest'}); // 從 app 過來解鎖的，橫放時也要看到按鈕
     const back=()=>{if(!api.state.ok)return false;const to=api.returnTo();if(to)location.replace(to);else OpenGuide.afterLogin({fresh:api.state.fresh});return true};
     if(!back())addEventListener('unlockchange',function once(){if(back())removeEventListener('unlockchange',once)});
   })();

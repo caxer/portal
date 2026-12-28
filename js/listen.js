@@ -2,7 +2,7 @@
 // 給 send 就是說完自動送出（追問）；沒給就留在欄位等確認後送出。一次只收一個欄位。
 // iPhone Safari 的修正都在這裡：結果列表不可迭代、空的暫時結果不能抹掉已辨識的字、
 // 朗讀或上一次收音剛結束要等 350 ms 再開麥克風、可能完全不回事件（15 秒後收尾，沒聽到字先重開一次）。
-import { speech } from './speech.js?v=556234cb82a4e1b6';
+import { speech } from './speech.js?v=59fcee6e8916a28f';
 
 const Recognition = globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
 export const canListen = Boolean(Recognition);

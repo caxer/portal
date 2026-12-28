@@ -1,11 +1,11 @@
 // 樂透對獎：下期與建議號碼、選號、存在這台裝置、對台灣彩券的開獎資料。文字一律用 textContent。
-import { GAMES } from './games.js?v=00d77cdbf72e23a2';
-import { anyPrize, odds } from './odds.js?v=00d77cdbf72e23a2';
-import { fetchDraws, monthsFor, nextDraw, taipeiDay } from './draws.js?v=00d77cdbf72e23a2';
-import { suggest } from './pick.js?v=00d77cdbf72e23a2';
-import { POPULARITY } from './popularity-data.js?v=00d77cdbf72e23a2';
-import { check } from './check.js?v=00d77cdbf72e23a2';
-import * as store from './store.js?v=00d77cdbf72e23a2';
+import { GAMES } from './games.js?v=e1343154bf06d762';
+import { anyPrize, odds } from './odds.js?v=e1343154bf06d762';
+import { fetchDraws, monthsBack, monthsFor, nextDraw, taipeiDay } from './draws.js?v=e1343154bf06d762';
+import { MAX_LUCKY, NEEDS_DRAWS, PLANS, RECENT as SPAN, recentDraws, suggestPlan } from './plans.js?v=e1343154bf06d762';
+import { POPULARITY } from './popularity-data.js?v=e1343154bf06d762';
+import { check } from './check.js?v=e1343154bf06d762';
+import * as store from './store.js?v=e1343154bf06d762';
 
 const RECENT = 10; // 可以選的已開獎期數
 const SHOWN = 3; // 我的號碼先顯示幾組
@@ -22,8 +22,9 @@ const pad2 = n => String(n).padStart(2, '0');
 const dateText = date => { const [y, m, d] = date.split('-').map(Number); return `${y}/${m}/${d}（${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}）`; };
 const money = n => Math.round(n).toLocaleString('en-US');
 
-// 每種彩券各記各的：開獎資料、選到一半的號碼、期別（next 是下一期）
-const states = Object.fromEntries(Object.keys(GAMES).map(id => [id, { status: 'loading', draws: [], next: null, main: new Set(), extra: null, period: 'next', suggested: null, turn: 0, at: 0 }]));
+// 每種彩券各記各的：開獎資料、選到一半的號碼、期別（next 是下一期）、方案、幸運號碼；
+// older 是統計才補讀的舊月份，讀過就留著；history 是它的狀態：idle、loading、error
+const states = Object.fromEntries(Object.keys(GAMES).map(id => [id, { plan: store.loadPlan(GAMES[id]), lucky: store.loadLucky(GAMES[id]), months: [], older: { months: [], draws: [] }, history: 'idle', status: 'loading', draws: [], next: null, main: new Set(), extra: null, period: 'next', suggested: null, turn: 0, at: 0 }]));
 let game = GAMES[store.loadGame()], tickets = store.loadTickets(), showAll = false, removed = null;
 const now = () => states[game.id];
 const fresh = () => Date.now() - now().at < STALE;
@@ -59,29 +60,112 @@ function whenText({ date }) {
   return date === today ? `今天 ${dateText(date)}開獎，等官方公布` : `預定 ${dateText(date)}開獎，等官方公布`;
 }
 
+/** 現在用的方案：要統計的方案讀不到資料時，先用少人選；選過的還記著，讀到了就換回來。 */
+const blocked = state => state.status === 'error' || state.history === 'error';
+const planOf = state => (NEEDS_DRAWS.has(state.plan) && blocked(state) ? 'few' : state.plan);
+
+function renderPlans() {
+  const state = now(), plan = planOf(state);
+  for (const input of $('plans').querySelectorAll('input')) {
+    input.checked = input.value === plan;
+    input.disabled = NEEDS_DRAWS.has(input.value) && blocked(state);
+  }
+  const lines = [el('p', '', PLANS[plan].note)];
+  if (NEEDS_DRAWS.has(plan) && state.suggested?.upto) lines.push(el('p', '', `統計到第 ${state.suggested.upto} 期${game.extraMax ? '，第二區另外統計' : ''}。`));
+  if (blocked(state)) {
+    lines.push(el('p', 'bad', `讀不到最近 ${SPAN} 期開獎，近期常開、很久沒開先不能用。`));
+    if (state.status === 'ready') {
+      const retry = el('button', 'ui-btn', '重試');
+      retry.type = 'button'; retry.id = 'retry-plans';
+      retry.addEventListener('click', () => { state.history = 'idle'; refreshSuggested(game); renderSuggested(); });
+      lines.push(retry);
+    }
+  }
+  $('plan-note').replaceChildren(...lines);
+}
+
+function renderLucky() {
+  const { plan, lucky } = now();
+  $('lucky').hidden = plan !== 'lucky';
+  $('lucky-title').textContent = lucky.main.length ? `幸運號碼 ${lucky.main.map(pad2).join('、')}${lucky.extra ? `，第二區 ${pad2(lucky.extra)}` : ''}` : `選 1 到 ${MAX_LUCKY} 個幸運號碼`;
+  for (const button of $('lucky-grid').children) {
+    const on = lucky.main.includes(Number(button.dataset.n));
+    button.setAttribute('aria-pressed', on); button.disabled = !on && lucky.main.length >= MAX_LUCKY;
+  }
+  for (const button of $('lucky-extra-grid').children) button.setAttribute('aria-pressed', lucky.extra === Number(button.dataset.n));
+}
+
 function renderSuggested() {
-  $('suggested').replaceChildren(balls(game, now().suggested));
+  const { suggested, plan } = now();
+  renderPlans(); renderLucky();
+  $('suggested').replaceChildren(suggested ? balls(game, suggested) : el('p', '', plan === 'lucky' ? '先在下面選幸運號碼。' : `讀取最近 ${SPAN} 期…`));
+  $('another').disabled = $('use').disabled = !suggested;
   $('chance').textContent = odds(anyPrize(game));
 }
 
-/** 換了一期就換一組；讀不到期別時先用上次那組。 */
+/** 換了一期或換了方案就換一組；讀不到期別時先用上次那組。還不能產生時 suggested 是 null。 */
 function refreshSuggested(g, force = false) {
-  const state = states[g.id], period = state.next?.period ?? null, last = state.suggested ?? store.loadSuggested(g);
-  const keep = last && !force && (period === null || last.period === null || last.period === period);
-  const { main, extra } = keep ? last : suggest(g, POPULARITY[g.id], last);
-  state.suggested = { main, extra, period: period ?? last?.period ?? null };
+  const state = states[g.id], plan = planOf(state), period = state.next?.period ?? null, last = state.suggested ?? store.loadSuggested(g);
+  const sameLucky = () => state.lucky.main.length > 0 && state.lucky.main.every(n => last.main.includes(n)) && (!state.lucky.extra || state.lucky.extra === last.extra);
+  const keep = last && !force && last.plan === plan && (period === null || last.period === null || last.period === period) && (plan !== 'lucky' || sameLucky());
+  let made = last, upto = last?.upto ?? null;
+  if (!keep) {
+    const draws = NEEDS_DRAWS.has(plan) ? recentOf(state) : null;
+    if ((NEEDS_DRAWS.has(plan) && !draws) || (plan === 'lucky' && !state.lucky.main.length)) {
+      state.suggested = null;
+      if (NEEDS_DRAWS.has(plan) && state.status === 'ready') loadHistory(g);
+      return;
+    }
+    made = suggestPlan(plan, g, { popularity: POPULARITY[g.id], draws, lucky: state.lucky, last });
+    upto = draws ? draws.at(-1).period : null;
+  }
+  state.suggested = { main: made.main, extra: made.extra, period: period ?? last?.period ?? null, plan, upto };
   store.saveSuggested(g, state.suggested);
+}
+
+const recentOf = state => (state.status === 'ready' ? recentDraws([...new Map([...state.older.draws, ...state.draws].map(d => [d.period, d])).values()].sort((a, b) => a.period - b.period)) : null);
+
+/** 補讀統計要的舊月份：只讀還沒讀過的，選了要統計的方案才讀。 */
+async function loadHistory(g) {
+  const state = states[g.id];
+  if (state.history === 'loading') return;
+  state.history = 'loading';
+  let failed = false;
+  try {
+    const { older } = state, need = monthsBack(taipeiDay(), 6).filter(month => !state.months.includes(month) && !older.months.includes(month));
+    if (need.length) { older.draws.push(...await fetchDraws(g, need)); older.months.push(...need); }
+    failed = state.status === 'ready' && !recentOf(state);
+  } catch { failed = true; }
+  state.history = failed ? 'error' : 'idle';
+  if (!state.suggested) refreshSuggested(g, true);
+  if (g === game) renderSuggested();
+}
+
+function choosePlan(plan) {
+  const state = now();
+  state.plan = plan; store.savePlan(game, plan);
+  refreshSuggested(game, true);
+  $('lucky').open = !state.lucky.main.length;
+  renderSuggested();
+}
+
+function setLucky(change) {
+  change(now().lucky);
+  store.saveLucky(game, now().lucky);
+  refreshSuggested(game, true); renderSuggested();
 }
 
 /* ---------- 選號 ---------- */
 
+const numbers = (max, press) => Array.from({ length: max }, (_, i) => {
+  const button = el('button', 'num', pad2(i + 1));
+  button.type = 'button'; button.dataset.n = i + 1;
+  button.addEventListener('click', () => press(i + 1));
+  return button;
+});
+
 function renderGrid() {
-  const make = (max, press) => Array.from({ length: max }, (_, i) => {
-    const button = el('button', 'num', pad2(i + 1));
-    button.type = 'button'; button.dataset.n = i + 1;
-    button.addEventListener('click', () => { press(i + 1); renderPicked(); });
-    return button;
-  });
+  const make = (max, press) => numbers(max, n => { press(n); renderPicked(); });
   $('main-grid').replaceChildren(...make(game.max, n => {
     const { main } = now();
     if (main.has(n)) main.delete(n);
@@ -91,6 +175,9 @@ function renderGrid() {
   }));
   $('extra-part').hidden = !game.extraMax;
   $('extra-grid').replaceChildren(...make(game.extraMax, n => { now().extra = now().extra === n ? null : n; say(''); }));
+  $('lucky-grid').replaceChildren(...numbers(game.max, n => setLucky(lucky => { lucky.main = lucky.main.includes(n) ? lucky.main.filter(m => m !== n) : [...lucky.main, n].sort((a, b) => a - b); })));
+  $('lucky-extra-part').hidden = !game.extraMax;
+  $('lucky-extra-grid').replaceChildren(...numbers(game.extraMax, n => setLucky(lucky => { lucky.extra = lucky.extra === n ? null : n; })));
 }
 
 function renderPicked() {
@@ -190,12 +277,14 @@ function remove(ticket) {
 
 async function load(g) {
   const state = states[g.id], turn = ++state.turn;
+  const months = monthsFor(taipeiDay(), tickets.filter(t => t.game === g.id).map(t => t.date));
   Object.assign(state, { status: 'loading', draws: [], next: null, at: Date.now() });
+  if (state.history === 'error') state.history = 'idle';
   if (g === game) render();
   try {
-    const draws = await fetchDraws(g, monthsFor(taipeiDay(), tickets.filter(t => t.game === g.id).map(t => t.date)));
+    const draws = await fetchDraws(g, months);
     if (turn !== state.turn) return;
-    Object.assign(state, { status: 'ready', draws, next: nextDraw(g, draws) });
+    Object.assign(state, { status: 'ready', draws, months, next: nextDraw(g, draws) });
   } catch {
     if (turn !== state.turn) return;
     state.status = 'error';
@@ -213,6 +302,7 @@ function show(id) {
   say('');
   if (!now().suggested) refreshSuggested(game);
   renderGrid();
+  $('lucky').open = !now().lucky.main.length;
   if (now().status !== 'error' && fresh()) render(); else load(game);
 }
 
@@ -235,5 +325,12 @@ $('period').addEventListener('change', event => { now().period = event.target.va
 $('save').addEventListener('click', save);
 $('more').addEventListener('click', () => { showAll = !showAll; renderTickets(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !fresh()) load(game); });
+
+$('plans').replaceChildren(...Object.entries(PLANS).map(([id, { name }]) => {
+  const input = el('input', 'sr');
+  Object.assign(input, { type: 'radio', name: 'plan', value: id });
+  input.addEventListener('change', () => choosePlan(id));
+  return el('label', 'plan', input, el('span', '', name));
+}));
 
 show(game.id);
