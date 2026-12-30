@@ -1,4 +1,4 @@
-import{TOOLS,GROUPS}from'./tools.js?v=e7152d5b64672096';
+import{TOOLS,GROUPS}from'./tools.js?v=2eb2c9866649ce66';
 const $=i=>document.getElementById(i);
 /* 首頁先畫好，不等下面的程式載入 */
 const LOCK='<svg class="lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 11V8a4 4 0 0 1 8 0v3"/><rect x="6" y="11" width="12" height="8.5" rx="2"/></svg>';
@@ -10,7 +10,7 @@ function pickView(){const c=location.hash.slice(1).split('&').includes('cards');
 pickView();
 /* 正式版用專屬連結解鎖的 API key 直接請 Claude 畫（unlock.js）；claude.ai 試用版（有 mode=claude 標記）改用看頁者的 Claude 額度 */
 const PLAN=!!document.querySelector('meta[name=mode][content=claude]');
-const[api,voice,{LOOK,SIZE,prompt},{Oops,parse,render}]=await Promise.all([PLAN?null:import('./unlock.js?v=e7152d5b64672096'),PLAN?null:import('./listen.js?v=e7152d5b64672096'),import('./card-prompt.js?v=e7152d5b64672096'),import('./card-draw.js?v=e7152d5b64672096')]);
+const[api,voice,{LOOK,SIZE,prompt},{Oops,parse,render}]=await Promise.all([PLAN?null:import('./unlock.js?v=2eb2c9866649ce66'),PLAN?null:import('./listen.js?v=2eb2c9866649ce66'),import('./card-prompt.js?v=2eb2c9866649ce66'),import('./card-draw.js?v=2eb2c9866649ce66')]);
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('cardmaker.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('cardmaker.'+k,JSON.stringify(v));return true}catch{return false}},del(k){try{localStorage.removeItem('cardmaker.'+k)}catch{}}};
 
 /* ---------- 請 Claude 整理並畫成圖卡：提示詞在 card-prompt.js，排字和輸出在 card-draw.js ---------- */

@@ -1,0 +1,50 @@
+/* 標題列以下整塊都是 3D 畫面，資訊浮在上面。顏色只用共用的 --ui-*。 */
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none }
+#stage { position: fixed; inset: var(--ui-bar-full) 0 0; overflow: hidden; display: grid; place-items: end center; padding: 16px 16px max(5vh, 16px, env(safe-area-inset-bottom)); background: #cdb793 url(cover.jpg) center/cover; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; visibility: hidden }
+.on canvas { visibility: visible }
+canvas:active { cursor: grabbing }
+canvas:focus { outline: 0 }
+canvas:focus-visible { outline: 3px solid var(--ui-main); outline-offset: -3px }
+
+#hud { position: absolute; inset: 0; pointer-events: none }
+#score, #map { position: absolute; top: 12px; margin: 0; background: var(--ui-bg); border-radius: var(--ui-radius) }
+#score { left: max(12px, env(safe-area-inset-left)); display: flex; align-items: baseline; gap: 12px; padding: 8px 14px; font-variant-numeric: tabular-nums; white-space: nowrap }
+#count { font-size: 20px }
+#time { min-width: 4.2em; text-align: right }
+#map { right: max(12px, env(safe-area-inset-right)); width: clamp(96px, min(30vw, 26vh), 168px); padding: 8px; pointer-events: auto }
+#plan { display: block; width: 100%; overflow: visible }
+#plan .room { fill: var(--ui-soft); }
+@media (pointer: coarse) { #plan .room { cursor: pointer } }
+#plan .room[aria-current] { fill: color-mix(in srgb, var(--ui-main) 38%, var(--ui-bg)) }
+#plan .room:focus-visible { outline: 0; stroke: var(--ui-main); stroke-width: 26 }
+#plan .wall { fill: var(--ui-dim) }
+#plan .me, #spots { pointer-events: none }
+#plan .me { fill: var(--ui-ink) }
+#plan .me path { opacity: .35 }
+#spots circle { fill: #f07a1a; stroke: var(--ui-bg); stroke-width: 8 }
+#moves { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); translate: -50%; display: flex; gap: 10px; pointer-events: auto }
+#moves .ui-btn { width: 128px; min-height: 52px; background: var(--ui-bg) }
+#moves svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+#moves [aria-pressed=true] { background: var(--ui-main); color: var(--ui-on-main) }
+@media not (pointer: coarse) { #moves { display: none } }
+#ready { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font: 400 120px/1 var(--ui-title); color: #fff; text-shadow: 0 2px 24px #000a }
+#toast { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); translate: -50%; margin: 0; padding: 10px 18px; border-radius: var(--ui-radius); background: var(--ui-bg); width: max-content; max-width: calc(100% - 24px); text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none }
+#toast.on { opacity: 1 }
+
+#card { position: relative; display: grid; gap: 16px; width: min(100%, 420px); max-height: 100%; overflow: auto; padding: 20px; border-radius: var(--ui-card-radius); background: var(--ui-bg) }
+#card p { margin: 0; text-align: center; text-wrap: balance }
+.lead { font-size: 18px; line-height: 1.5 }
+#note, #medal { margin-top: 6px !important; color: var(--ui-dim); font-variant-numeric: tabular-nums }
+#load { height: 6px; margin-top: 14px; border-radius: 6px; background: var(--ui-line); overflow: hidden }
+#load i { display: block; height: 100%; background: var(--ui-main); transform-origin: left; transform: scaleX(0); transition: transform .25s }
+#total { font: 400 46px/1.1 var(--ui-title); font-variant-numeric: tabular-nums }
+#finds { display: grid; grid: repeat(5, auto) / auto-flow 1fr; gap: 6px 24px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: n; font-variant-numeric: tabular-nums }
+#finds li { display: flex; gap: 6px; white-space: nowrap; counter-increment: n }
+#finds li::before { content: counter(n); width: 1.3em; text-align: right; color: var(--ui-dim) }
+#finds span { flex: 1 }
+@media (max-width: 359px) { #finds { column-gap: 10px; font-size: 14px } #finds li { gap: 4px } #card { padding: 16px 14px } }
+@media (max-height: 420px) { #card { gap: 10px; padding: 14px 20px } #total { font-size: 34px } #finds { margin-top: 8px; row-gap: 0 } #map { width: 110px } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } }

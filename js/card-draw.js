@@ -1,5 +1,5 @@
 // 把 Claude 的回覆變成圖卡：圖是 SVG，字由網頁用字型排進 Claude 指定的框，所以不會有錯字，改字也不用重畫。
-import { LOOK, SIZE } from './card-prompt.js?v=e7152d5b64672096';
+import { LOOK, SIZE } from './card-prompt.js?v=2eb2c9866649ce66';
 
 const TAIL = ',Huninn,"PingFang TC","Microsoft JhengHei",sans-serif', NOSTART = '，。、！？：；）」』…～,.!?:;)';
 /* [字型, 一般粗細, 粗體粗細, Google 字型的名稱] */
