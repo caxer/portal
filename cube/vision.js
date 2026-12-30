@@ -478,30 +478,53 @@ const Vision = (() => {
   }
 
   /**
+   * 同一個角又看了一次，只補還沒看清楚的格子，其他照舊。a 是上次的 { cells, clear, need }，need 是一定要看清楚的格子；b 是 look 的結果。
+   * 回傳 { cells, clear, need }，照 b 的順序，need 是還缺的；不是同一個角就是 null。
+   */
+  function join(a, b) {
+    let from = null, least = 0.2;
+    for (const first of [0, 9, 18]) {                                   // 三條邊從哪一條開始數，可能和上次不同
+      const at = i => (i + first) % 27, off = CELLS.flatMap((_, i) => { if (!a.clear[at(i)] || !b.clear[i]) return []; const [p, q] = [a.cells[at(i)], b.cells[i]].map(tint); return [Math.hypot(p[0] - q[0], p[1] - q[1])]; });
+      const mean = off.reduce((sum, v) => sum + v, 0) / off.length;
+      if (off.length > 8 && mean < least) { from = at; least = mean; }
+    }
+    return from && {
+      cells: b.cells.map((cell, i) => (a.clear[from(i)] ? a.cells[from(i)] : cell)),
+      clear: b.clear.map((ok, i) => ok || a.clear[from(i)]), need: b.clear.map((ok, i) => !ok && a.need[from(i)]),
+    };
+  }
+
+  /**
    * shots 是兩次看到的 { cells, clear }（look 的結果），順序不限，兩次要是相對的兩個角。
-   * 回傳 { colors, odd, names, worst }：colors 是 54 格各是哪一色（黃色朝上、綠色在前，編號照 Cube.SPOTS）；
-   * odd 是和看到的對不上、要再看一次的格子；names 是兩次各看到哪三面；worst 是哪一次要重拍，兜得起來就是 -1。
+   * 回傳 { colors, odd, bent, need, names, worst }：colors 是 54 格各是哪一色（黃色朝上、綠色在前，編號照 Cube.SPOTS）；
+   * odd 是不確定的格子，need 是它們在兩次各是第幾格（27 個 true、false）；bent 是只有一塊對不上，而且就是那一塊被扭過；
+   * names 是兩次各看到哪三面；worst 是哪一次錯太多、要整個重拍，沒有就是 -1。
    */
   function solve(shots) {
     let best = null;
     // 有的手機給的前鏡頭畫面已經左右相反。這時照原樣拼也常常拼得起來，只是紅和橘叫反了，所以兩種都拼，用比較合的
     for (const flip of [0, 1]) for (const start of [centres, apart]) {
       // 左右相反時，順時針變逆時針：第 0 面和第 2 面對調，每一面的兩條邊也對調
-      const [cells, clear] = ['cells', 'clear'].map(key => shots.flatMap(shot => CELLS.map(({ k, a, b }) => shot[key][flip ? (2 - k) * 9 + (a - 0.5) * 3 + b - 0.5 : k * 9 + (b - 0.5) * 3 + a - 0.5])));
+      const from = CELLS.map(({ k, a, b }) => (flip ? (2 - k) * 9 + (a - 0.5) * 3 + b - 0.5 : k * 9 + (b - 0.5) * 3 + a - 0.5));
+      const [cells, clear] = ['cells', 'clear'].map(key => shots.flatMap(shot => from.map(i => shot[key][i])));
       const split = list => FACE.map(f => list.slice(f * 9, f * 9 + 9)), seen = split(cells.map(cell => tint(cell ?? [0, 0, 0]))), trust = split(clear.map((ok, i) => (cells[i] ? ok ? 1 : 0.02 : 0)));
       const made = build(seen, trust, start, (best?.sum ?? Infinity) - flip * 6);
-      if (made) best = { ...made, sum: made.sum + flip * 6, clear };
+      if (made) best = { ...made, sum: made.sum + flip * 6, clear, from };
     }
-    const { colors, own, spots, order, table, cost, clear } = best;
+    const { colors, own, spots, order, table, cost, clear, from } = best;
     // 換成別的顏色也拼得起來、差得不多：多半是幾格都被手指擋住，或紅和橘分不清
     const loose = s => !!assemble(cost.map((row, i) => (i === s ? row.map((v, c) => (c === colors[s] ? 99 : v)) : row)), own + 6);
-    const off = spots.map(s => SPOTS[s].kind > 1 && table[s][colors[s]] > 4), odd = spots.map((s, i) => SPOTS[s].kind > 1 && (clear[i] && off[i] || loose(s)));
-    const bad = [0, 1].map(k => off.filter((v, i) => v && clear[i] && Math.floor(i / 27) === k).length);
+    const off = spots.map(s => SPOTS[s].kind > 1 && table[s][colors[s]] > 4), wrong = spots.filter((_, i) => off[i] && clear[i]);
+    // 對不上的剛好是一塊，看到的就是那一塊轉了方向：不是看錯，是真的被扭過
+    const bent = Coach.PIECES.some(piece => piece.length === wrong.length && piece.every(s => wrong.includes(s))
+      && piece.some((_, turn) => piece.every((s, i) => !table[s][colors[piece[(i + turn) % piece.length]]])));
+    const odd = spots.map((s, i) => SPOTS[s].kind > 1 && (clear[i] && off[i] || !bent && loose(s)));
+    const bad = [0, 1].map(k => wrong.filter(s => Math.floor(spots.indexOf(s) / 27) === k).length);
     return {
-      sum: best.sum, colors: colors.map(c => NAMES[c]), odd: spots.filter((_, i) => odd[i]),
-      names: [0, 1].map(k => order.slice(k * 3, k * 3 + 3).map(c => NAMES[c])), worst: bad[0] + bad[1] < 4 ? -1 : bad[1] > bad[0] ? 1 : 0,
+      sum: best.sum, colors: colors.map(c => NAMES[c]), odd: spots.filter((_, i) => odd[i]), bent, need: [0, 27].map(k => from.map((_, i) => odd[k + from.indexOf(i)])),
+      names: [0, 1].map(k => order.slice(k * 3, k * 3 + 3).map(c => NAMES[c])), worst: wrong.length < 4 ? -1 : bad[1] > bad[0] ? 1 : 0,
     };
   }
 
-  return { look, read, guide, repeats, solve, seenFrom, CELLS, on };
+  return { look, read, guide, repeats, join, solve, seenFrom, CELLS, on };
 })();

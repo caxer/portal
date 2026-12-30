@@ -257,17 +257,15 @@ const Cube = (() => {
 
   /**
    * 畫一顆方塊。
-   * state 每格是哪張貼紙；color(貼紙, 格子) 回傳顏色；spin { token, t } 轉到一半（t 0～1）；view { yaw, pitch }；
-   * rings 要圈的貼紙（跟著塊走）、marks 要圈的格子（固定位置）、cursor 正在填的那一格；arrow 下一步；tags { 面: 字 }。
-   * 回傳看得見的格子和它們的外框，點選時用。
+   * state 每格是哪張貼紙；color(貼紙) 回傳顏色；spin { token, t } 轉到一半（t 0～1）；view { yaw, pitch }；
+   * rings 要圈的貼紙（跟著塊走）、marks 要圈的格子（固定位置）；arrow 下一步；tags { 面: 字 }。
    */
-  function draw(ctx, { cx, cy, size, state, color, view, spin = null, rings = [], marks = [], cursor = -1, arrow: next = null, tags = null, shadow = false }) {
+  function draw(ctx, { cx, cy, size, state, color, view, spin = null, rings = [], marks = [], arrow: next = null, tags = null, shadow = false }) {
     const cam = camera(view, cx, cy, size);
     const turning = spin && { ...parse(spin.token), t: spin.t };
     const angle = turning ? -turning.quarters * Math.PI / 2 * turning.t : 0;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     const twist = v => { const k = turning.axis, d = dot(k, v); return add(add(v.map(a => a * cos), cross(k, v), sin), k, d * (1 - cos)); };
-    const hits = [];
 
     if (shadow && view.pitch > 5) {
       const [x, y] = cam.at([0, -1.7, 0]), r = cam.unit * 2.35, glow = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r);
@@ -303,9 +301,7 @@ const Cube = (() => {
         const light = 0.86 + 0.16 * Math.max(0, dot(normal, LIGHT));
         const here = SOLVED.filter(i => SPOTS[i].face === face && SPOTS[i].p[axis] >= lo && SPOTS[i].p[axis] <= hi);
         for (const i of here) {
-          const shape = STICKERS[i].map(p => cam.at(place(p)));
-          fill(ctx, shape, shade(color(state[i], i), light));
-          hits.push({ spot: i, shape });
+          fill(ctx, STICKERS[i].map(p => cam.at(place(p))), shade(color(state[i]), light));
           if (tags?.[face] && SPOTS[i].kind === 1) {
             const [x, y] = cam.at(place(add(SPOTS[i].p, n, 0.5)));
             ctx.beginPath(); ctx.arc(x, y, cam.unit * 0.46, 0, Math.PI * 2); ctx.fillStyle = COLORS.halo; ctx.fill();
@@ -314,23 +310,22 @@ const Cube = (() => {
           }
         }
         for (const i of here) {
-          if (!rings.includes(state[i]) && !marks.includes(i) && cursor !== i) continue;
+          if (!rings.includes(state[i]) && !marks.includes(i)) continue;
           const ring = RINGS[i].map(p => cam.at(place(p)));
           stroke(ctx, ring, COLORS.halo, cam.unit * 0.22);
-          stroke(ctx, ring, cursor === i ? COLORS.whole : COLORS.ring, cam.unit * 0.12);
+          stroke(ctx, ring, COLORS.ring, cam.unit * 0.12);
         }
       }
     }
 
     if (next && !spin) moveArrow(ctx, cam, next);
-    return hits;
   }
 
   // 從正上方看上層：中間 3×3 是頂面，四邊細條是上層的側面，圖的下方是前面
   function drawTop(ctx, { cx, cy, size, state, color, swaps = [] }) {
     const s = size / 4.2, band = 0.32 * s;
     const box = (x, y, w, h, r, c) => { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fillStyle = c; ctx.fill(); };
-    const paint = i => shade(color(state[i], i), 1);
+    const paint = i => shade(color(state[i]), 1);
     box(cx - 1.55 * s, cy - 1.55 * s, 3.1 * s, 3.1 * s, 0.22 * s, COLORS.body);
     SPOTS.forEach(({ p: [x, y, z], face }, i) => {
       if (y !== 1) return;
@@ -344,18 +339,5 @@ const Cube = (() => {
     swapArrows(ctx, swaps, (x, z) => [cx + x * s, cy + z * s], s * 0.17);
   }
 
-  // 點在哪一格（後畫的在上面）
-  function pick(hits, x, y) {
-    for (let k = hits.length - 1; k >= 0; k--) {
-      const s = hits[k].shape;
-      let inside = false;
-      for (let i = 0, j = s.length - 1; i < s.length; j = i++) {
-        if ((s[i][1] > y) !== (s[j][1] > y) && x < (s[j][0] - s[i][0]) * (y - s[i][1]) / (s[j][1] - s[i][1]) + s[i][0]) inside = !inside;
-      }
-      if (inside) return hits[k].spot;
-    }
-    return -1;
-  }
-
-  return { FACES, SPOTS, SOLVED, MASKS, VIEWS, spotAt, grid, inverse, move, run, draw, drawTop, pick };
+  return { FACES, SPOTS, SOLVED, MASKS, VIEWS, COLORS, spotAt, grid, inverse, move, run, draw, drawTop };
 })();

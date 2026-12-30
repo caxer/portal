@@ -1,5 +1,5 @@
 /* 版面：上面一排是手冊的索引標籤，選到的標籤和下面整片同色；中間一顆大方塊，下面是說明、口訣、播放鍵。整頁不捲動 */
-:root { --bg: var(--ui-bg); --ink: var(--ui-ink); --muted: var(--ui-dim); --bad: var(--ui-bad) }
+:root { --bg: var(--ui-bg); --ink: var(--ui-ink); --muted: var(--ui-dim) }
 /* c 填滿用、tone 寫字用、field 整片底色、card 放在底色上的按鈕 */
 [data-stage] { --c: var(--ui-main); --tone: var(--ui-main); --field: var(--ui-bg); --card: var(--ui-soft) }
 
@@ -38,8 +38,6 @@ h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: i
 #tabs [aria-selected=true] { background: var(--field); color: var(--tone) }
 #tabs [aria-selected=true] i { background: var(--c); color: #fff }
 #tabs [aria-disabled=true] { opacity: .45; cursor: default }
-.mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; width: 34px; height: 34px; padding: 2px; border-radius: 7px; background: #15181D }
-.mini u { border-radius: 2.5px; background: var(--p, #5C6673) }
 
 /* ---------- 整片底色 ---------- */
 main {
@@ -54,7 +52,7 @@ canvas { display: block }
 #head { position: absolute; inset: 8px 0 auto; display: flex; align-items: flex-start; gap: 8px; pointer-events: none }
 #head > * { pointer-events: auto }
 #head div { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; padding-top: 6px; pointer-events: none }
-#menu { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--card); color: var(--tone) }
+#menu, #rescan { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--card); color: var(--tone) }
 h2 { font-size: 24px; line-height: 1.2 }
 #kind, #count { color: var(--tone); font-size: 16px; white-space: nowrap }
 #count { padding: 11px 4px }
@@ -68,7 +66,6 @@ h2 { font-size: 24px; line-height: 1.2 }
 
 #caption { grid-area: caption; display: grid; place-items: center; min-height: 2.9em; font-size: 18px; text-align: center; text-wrap: balance }
 #caption span span { display: inline-block }
-#caption.bad { color: var(--bad) }
 
 #chips { grid-area: keys; --chip: 48px; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 6px clamp(8px, 2.4vw, 12px) }
 #chips.flat { gap: 6px }
@@ -91,7 +88,7 @@ h2 { font-size: 24px; line-height: 1.2 }
 .main { background: var(--c); color: #fff }
 #play { width: 88px }
 #play svg { width: 30px; height: 30px }
-#onward, #solve { padding-inline: 20px }
+#onward { padding-inline: 20px }
 #bar[data-end]:not([data-hold]) #play, #bar[data-end] :is(#next, #speed), #bar:not([data-end]) :is(#differ, #onward), #bar[data-hold] :is(#again, #prev) { display: none }
 /* 帶解：停著的時候主按鈕是下一步，旁邊可以一路播完；播的時候只留暫停 */
 body[data-mode=solve] #next { width: 96px; background: var(--c); color: #fff }
@@ -101,20 +98,16 @@ body[data-mode=solve] #bar:not([data-playing]) #play { background: var(--card); 
 body[data-mode=solve] #play svg { width: 24px; height: 24px }
 body[data-mode=solve] :is(#next svg, #bar[data-playing] #next), body:not([data-mode=solve]) :is(#next, #play) span { display: none }
 
-/* 填顏色 */
-#paints { grid-area: keys; display: flex; justify-content: center; gap: 6px }
-#paints button { flex: 0 1 72px; display: grid; justify-items: center; align-content: center; height: 64px; border-radius: 16px; background: var(--p); color: var(--on); line-height: 1.15; box-shadow: inset 0 0 0 2px rgb(0 0 0 / .14) }
-#paints b { font-size: 22px }
-#paints small { font-size: 14px }
-body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input]) :is(#paints, #tools, #scan-open) { display: none }
-#scan-open { display: flex; align-items: center; gap: 6px; height: 44px; font-size: 16px }
+/* 還沒有方塊：一顆灰色的方塊和「用鏡頭看」 */
+body[data-mode=scan] :is(#chips, #bar, #menu, #list), body:not([data-mode=scan]) #tools { display: none }
+#scan-open { grid-auto-flow: column; gap: 6px; padding-inline: 20px }
+body[data-mode=scan] #cube { cursor: default }
 
 /* 這一關有哪些：手機蓋在上面，寬螢幕固定在左邊 */
 #list { position: absolute; inset: 0; z-index: 2; display: none; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 12px; background: var(--field); overflow: hidden auto }
 [data-menu] #list { display: grid }
 #list p { font-size: 16px; line-height: 1.4; text-wrap: balance }
 #goal { display: grid; gap: 4px }
-#goal button { justify-self: start; min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--card); color: var(--tone) }
 #cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(88px, 140px); gap: 8px }
 .card { display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 2px; padding: 6px 2px 8px; border-radius: 16px; background: var(--card); font-size: 15px; line-height: 1.2; position: relative }
 .card canvas { height: 100%; max-width: 100%; aspect-ratio: 1 }
@@ -129,7 +122,7 @@ body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input
 /* ---------- 平板和電腦 ---------- */
 @media (min-width: 720px) and (min-height: 521px) {
   main { grid-template: "list stage" minmax(180px, 1fr) "list caption" auto "list keys" auto "list bar" auto / clamp(290px, 28vw, 350px) minmax(0, 1fr); gap: 10px 20px; padding-bottom: calc(18px + env(safe-area-inset-bottom)) }
-  body[data-mode=input] main { grid-template-columns: 0 minmax(0, 1fr) }
+  body[data-mode=scan] main { grid-template-columns: 0 minmax(0, 1fr) }
   #list { position: static; grid-area: list; display: grid; padding: 16px 0 0 }
   #cards { grid-auto-rows: minmax(76px, 118px) }
   .card { font-size: clamp(14px, 1.2vw, 16px) }
@@ -152,7 +145,6 @@ body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input
   header { grid-template: "tabs modes pdf" auto / minmax(0, 1fr) auto auto; padding-top: calc(4px + env(safe-area-inset-top)) }
   #tabs { margin: 0 }
   #tabs button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; min-height: 46px; padding: 2px }
-  .mini { width: 26px; height: 26px }
   #modes button { padding: 0 12px }
   main { grid-template: "stage caption" minmax(0, 1fr) "stage keys" auto "stage bar" auto / minmax(0, 44fr) minmax(0, 56fr); gap: 6px 12px; padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
   #caption { font-size: 17px }
@@ -163,14 +155,12 @@ body[data-mode=input] :is(#chips, #bar, #menu, #list), body:not([data-mode=input
 @media (max-height: 520px) and (max-width: 760px) and (orientation: landscape) {
   #tabs button { grid-auto-flow: row; gap: 0; font-size: 13px }
   #tabs i { width: 21px; height: 21px; font-size: 13px }
-  .mini { width: 24px; height: 24px }
 }
 /* 很矮的手機 */
 @media (max-height: 600px) and (max-width: 719px) and (orientation: portrait) {
   header { gap: 4px }
   #tabs button { min-height: 50px; gap: 1px }
   #tabs i { width: 22px; height: 22px; font-size: 14px }
-  .mini { width: 28px; height: 28px }
   main { grid-template-rows: minmax(130px, 1fr) auto auto auto; gap: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom)) }
   #caption { font-size: 16px }
   .key { height: 46px }
@@ -208,12 +198,11 @@ h2 { font-family: var(--ui-title) }
 #tabs button { flex: 1; min-height: 46px; gap: 0; padding: 2px 0; border-radius: 0 }
 #tabs i, #tabs [aria-selected=true] i { width: auto; height: 19px; background: none; color: inherit; font-size: 14px }
 #tabs [aria-selected=true] { background: none; color: var(--ui-ink) }
-.mini { width: 25px; height: 25px }
 
 /* ---------- 台上與按鈕 ---------- */
 main { padding-top: 0 }
 #kind, #count { color: var(--ui-dim) }
-#menu, #reset, #goal button, .key { border-radius: var(--ui-radius) }
+#menu, #rescan, #reset, .key { border-radius: var(--ui-radius) }
 .chip { background: var(--ui-field); box-shadow: inset 0 0 0 1px var(--ui-line) }
 /* 小圖墊一塊淡底（畫在 canvas 下面），白色貼紙在暖白底上才看得到 */
 #stage { isolation: isolate }

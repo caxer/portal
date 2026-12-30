@@ -12,78 +12,26 @@ const Coach = (() => {
     const spots = [1, 2, 0].filter(i => p[i]).map(i => spotAt(p, [0, 1, 2].map(k => (k === i ? p[i] : 0))));
     return p[0] * p[1] * p[2] < 0 ? [spots[0], spots[2], spots[1]] : spots;
   });
-  const MOVABLE = PIECES.flat();
   // 一塊的顏色依序念出來 → 是哪一塊、轉了幾格
   const KNOWN = new Map(PIECES.flatMap((home, id) => home.map((_, turn) =>
     [home.map((_, i) => SPOTS[home[(i + turn) % home.length]].face).join(''), { id, turn }])));
 
-  function inspect(colors) {
-    const state = SOLVED.slice(), place = new Map(), odd = [];
+  // 54 格的顏色（U D F B R L）→ 每格是哪張貼紙；真的方塊轉不出來就是 null
+  function read(colors) {
+    const state = SOLVED.slice(), place = new Map();
     let twist = 0, flip = 0;
-    PIECES.forEach((spots, at) => {
+    for (const [at, spots] of PIECES.entries()) {
       const known = KNOWN.get(spots.map(s => colors[s]).join(''));
-      if (!known) return odd.push(...spots);
-      if (place.has(known.id)) odd.push(...spots, ...PIECES[place.get(known.id)]);
+      if (!known || place.has(known.id)) return null;
       place.set(known.id, at);
       spots.forEach((s, i) => { state[s] = PIECES[known.id][(i + known.turn) % spots.length]; });
       if (spots.length === 3) twist += known.turn; else flip += known.turn;
-    });
-    if (odd.length) return { why: 'odd', spots: [...new Set(odd)] };
-    if (twist % 3) return { why: 'twist', spots: [] };
-    if (flip % 2) return { why: 'flip', spots: [] };
+    }
     // 兩塊互換轉不出來：全部的塊要能用偶數次互換排回去
     let even = true;
     const seen = new Set();
     for (const id of place.keys()) for (let k = id, n = 0; !seen.has(k); k = place.get(k), n++) { seen.add(k); if (n) even = !even; }
-    return even ? { state } : { why: 'swap', spots: [] };
-  }
-
-  // 顏色多了誰、少了誰（每種顏色除了中心各 8 格）
-  function tally(colors) {
-    const over = [], under = [];
-    for (const f of Object.keys(FACES)) {
-      const extra = MOVABLE.filter(i => colors[i] === f).length - 8;
-      for (let k = 0; k < Math.abs(extra); k++) (extra > 0 ? over : under).push(f);
-    }
-    return { over, under };
-  }
-
-  // 改掉哪幾格就說得通：數量不對試著改一、兩格，數量對就試著交換兩格
-  function suspects(colors, { over, under }) {
-    const found = new Set(), having = f => MOVABLE.filter(i => colors[i] === f);
-    const attempt = (...changes) => {
-      const next = colors.slice();
-      for (const [i, f] of changes) next[i] = f;
-      if (inspect(next).state) for (const [i] of changes) found.add(i);
-    };
-    if (over.length === 1) having(over[0]).forEach(i => attempt([i, under[0]]));
-    if (over.length === 2) {
-      for (const a of having(over[0])) for (const b of having(over[1])) {
-        if (a === b) continue;
-        attempt([a, under[0]], [b, under[1]]);
-        attempt([a, under[1]], [b, under[0]]);
-      }
-    }
-    if (!over.length) MOVABLE.forEach((a, k) => MOVABLE.slice(k + 1).forEach(b => colors[a] !== colors[b] && attempt([a, colors[b]], [b, colors[a]])));
-    return [...found];
-  }
-
-  const WHY = {
-    odd: '不會有這樣的一塊，圈起來的再看一次。',
-    twist: '這樣轉不回來：有一個角塊的顏色填錯順序，或是被扭過。',
-    flip: '這樣轉不回來：有一個邊塊的兩個顏色填反了，或是被拆過。',
-    swap: '這樣轉不回來：有兩塊的顏色填錯位置，或是被拆過。',
-  };
-
-  // 54 格的顏色（U D F B R L）→ { state }；說不通就回 { text, spots }，spots 是要再看一次的格子
-  function read(colors) {
-    const result = inspect(colors);
-    if (result.state) return result;
-    const count = tally(colors), spots = suspects(colors, count);
-    const names = list => [...new Set(list)].map(f => NAME[f] + '色').join('、');
-    const wrong = count.over.length ? `${names(count.over)}太多、${names(count.under)}太少，` : '';
-    if (spots.length && spots.length <= 6) return { text: `${wrong}圈起來的再看一次。`, spots };
-    return { text: wrong ? `${wrong}再看一次圈起來的。` : WHY[result.why], spots: result.spots };
+    return twist % 3 || flip % 2 || !even ? null : state;
   }
 
   // ---------- 共用 ----------
@@ -336,5 +284,5 @@ const Coach = (() => {
     return S;
   };
 
-  return { NAME, PIECES, MOVABLE, read, solve, solved, scramble };
+  return { NAME, PIECES, read, solve, solved, scramble };
 })();
