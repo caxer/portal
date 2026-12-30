@@ -92,12 +92,14 @@ h2 { font-size: 24px; line-height: 1.2 }
 #play { width: 88px }
 #play svg { width: 30px; height: 30px }
 #onward, #solve { padding-inline: 20px }
-#bar[data-end] :is(#play, #next, #speed), #bar:not([data-end]) :is(#differ, #onward) { display: none }
-/* 帶解時照自己的速度走：主按鈕換成下一步 */
+#bar[data-end]:not([data-hold]) #play, #bar[data-end] :is(#next, #speed), #bar:not([data-end]) :is(#differ, #onward), #bar[data-hold] :is(#again, #prev) { display: none }
+/* 帶解：停著的時候主按鈕是下一步，旁邊可以一路播完；播的時候只留暫停 */
 body[data-mode=solve] #next { width: 96px; background: var(--c); color: #fff }
-body[data-mode=solve] #play { width: auto; background: var(--card); color: var(--ink) }
+body[data-mode=solve] #play { width: auto; grid-auto-flow: column; justify-content: center; gap: 4px }
+body[data-mode=solve] #bar[data-playing] #play { width: 126px }
+body[data-mode=solve] #bar:not([data-playing]) #play { background: var(--card); color: var(--ink) }
 body[data-mode=solve] #play svg { width: 24px; height: 24px }
-body[data-mode=solve] #next svg, body:not([data-mode=solve]) #next span { display: none }
+body[data-mode=solve] :is(#next svg, #bar[data-playing] #next), body:not([data-mode=solve]) :is(#next, #play) span { display: none }
 
 /* 填顏色 */
 #paints { grid-area: keys; display: flex; justify-content: center; gap: 6px }
@@ -222,6 +224,7 @@ main { padding-top: 0 }
 .main, #mark, .chip[aria-current], .chip[aria-current] small, .card[aria-current], .card[aria-current] small, .card > svg, body[data-mode=solve] #next { color: var(--ui-on-main) }
 .chip[aria-current], .card[aria-current] { background: var(--ui-main); box-shadow: none }
 .main, body[data-mode=solve] #next { font-weight: 700 }
+body[data-mode=solve] #bar:not([data-playing]) #play { font-weight: 400 }
 
 /* ---------- 平板和電腦：關卡在左，模式在右 ---------- */
 @media (min-width: 720px) {
@@ -233,6 +236,10 @@ main { padding-top: 0 }
 @media (max-height: 520px) and (orientation: landscape) {
   #picks { grid-template: "tabs modes" auto / minmax(0, 1fr) auto; gap: 8px; padding-block: 0 }
   #tabs button { min-height: 44px }
+}
+/* 帶解的按鈕有字，手機排不下五個：速度等播的時候再出現 */
+@media (max-width: 760px) {
+  body[data-mode=solve] #bar:not([data-playing]) #speed { display: none }
 }
 /* 手機直放 */
 @media (max-width: 380px) {
@@ -251,7 +258,7 @@ main { padding-top: 0 }
   .chip { height: 48px }
 }
 
-/* ---------- 用鏡頭看方塊：上面鏡頭，下面說明和看過的六面 ---------- */
+/* ---------- 用鏡頭看方塊：上面鏡頭，下面說明和兩次看到的三面 ---------- */
 #scan { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); border: 0; background: var(--ui-bg); color: var(--ui-ink); overflow: hidden }
 #scan[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto }
 #scan .top { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px }
@@ -266,10 +273,9 @@ main { padding-top: 0 }
 #trouble { display: grid; gap: 4px; text-wrap: balance }
 #trouble b { font-size: 20px }
 .sheet { display: grid; justify-items: center; gap: 10px; padding: 12px 16px }
-#ask { display: grid; place-items: center; min-height: 2.6em; font-size: 20px; line-height: 1.3; text-align: center; text-wrap: balance }
-#shots { display: flex; gap: 6px }
-#shots button { display: grid; place-items: center; width: 46px; height: 46px }
-#shots .mini { width: 42px; height: 42px }
+#ask { display: grid; place-items: center; min-height: 2.6em; font-size: 20px; line-height: 1.3; text-align: center; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere }
+#shots { display: flex; gap: 20px }
+#shots canvas { display: block; width: 88px; height: 88px }
 #shots [aria-disabled=true] { cursor: default }
 .row { display: flex; gap: 8px }
 @media (max-height: 520px) and (orientation: landscape) {

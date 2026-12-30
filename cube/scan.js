@@ -1,17 +1,15 @@
-// 用鏡頭看方塊的畫面：開鏡頭，一面一面自動拍，六面看完交給 vision.js 拼起來，結果傳回 app.js。
+// 用鏡頭看方塊的畫面：開鏡頭，一個角對著鏡頭就自動拍下三面，翻過來再拍另外三面，交給 vision.js 拼起來，結果傳回 app.js。
 // 畫面只在記憶體裡算，不上傳也不存。
 const Scan = (() => {
   const $ = id => document.getElementById(id), sleep = ms => new Promise(done => setTimeout(done, ms));
   const dialog = $('scan'), view = $('view'), video = $('lens'), marks = $('marks'), pen = marks.getContext('2d');
   const small = document.createElement('canvas'), eye = small.getContext('2d', { willReadFrequently: true });
-  const STEPS = [
-    '黃色中心朝上，綠色中心對著鏡頭，停一下就好',
-    '看到了！黃色一樣朝上，往旁邊轉一面', '看到了！再往旁邊轉一面', '看到了！再轉一面，側面就看完了',
-    '側面看完了，把黃色中心對著鏡頭', '最後一面：底下的白色中心', '六面都看到了，正在拼起來…',
-  ];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const STEPS = ['把一個角對著鏡頭，一次看到三面', '看到了！整顆翻過來，看另外三面', '六面都看到了，正在拼起來…'];
   const HINTS = {
-    far: '再靠近一點', near: '拿遠一點，九格都要在畫面裡', tilt: '把這一面正對鏡頭', part: '有幾格看不清楚，手指移開，避開反光', still: '停一下，不要動',
-    seen: '這一面看過了，換下一面。要重看就點小圖', dark: '太暗了，開燈或到亮一點的地方',
+    far: '再靠近一點', near: '拿遠一點，整顆都要在畫面裡', turn: '轉一點，讓鏡頭同時看到三面', part: '有幾格看不清楚，手從後面拿，避開反光', still: '停一下，不要動',
+    stuck: '還是看不清楚嗎？按「拍這三面」先拍，不對的再改',
+    seen1: '有一面剛才看過了，再翻過去一點', seen2: '有兩面剛才看過了，再翻過去一點', dark: '太暗了，開燈或到亮一點的地方',
   };
   // LINE、Facebook、Instagram 內建的瀏覽器常常不給用鏡頭
   const builtIn = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent), elsewhere = '請用 Safari 或 Chrome 打開這一頁';
@@ -27,45 +25,64 @@ const Scan = (() => {
   TROUBLES.OverconstrainedError = TROUBLES.NotFoundError;
 
   let done, stream = null, turn = 0, facing = 'user';
-  let shots, last, retries;            // 六面看到的顏色、剛拍的是第幾面、重看過幾次
-  let redo, held;                      // 空出來等重看的是哪一面、怎麼說；剛請人重看時還停在鏡頭前的那一面
-  let found, track, hint, since;       // 現在看到的一面、停住沒動的那一面、提示、上次有進展的時間
+  let shots, last, retries, blamed;    // 兩次看到的 { cells, clear }、剛拍的是第幾次、請人重看過幾次、上次請人重看的是第幾次
+  let redo, held;                      // 請人重看時說的是哪三面、怎麼說；剛說完時鏡頭前的那個角
+  let found, seen, track, hint, since; // 現在看到的方塊、其中哪幾面看過了、停住沒動的那一段、提示、上次有進展的時間
+  let colors, shown;                   // 小圖上 54 格的顏色、上次換圖的時間
 
-  // ---------- 說明和六面小圖 ----------
+  // ---------- 說明和兩張小圖 ----------
 
   const ask = text => { if ($('ask').textContent !== text) $('ask').textContent = text; };
   const count = () => shots.filter(Boolean).length;
-  // 有一面在等重看，就一直說是哪一面，拍到為止；沒有就照順序說下一面
-  const wanted = () => redo[shots.indexOf(null)];
-  const step = () => wanted()?.text ?? STEPS[count()];
-  function again(k, face, text = `${face}，再給鏡頭看一次`) {
+  const step = () => redo?.text ?? STEPS[count()];
+  // 第 k 次重看。鏡頭前還是同一個角的話，留三秒看說明、換角度，不要馬上又拍到一樣的
+  function again(k, why = null) {
     shots[k] = null;
-    redo[k] = { face, text };
-    last = -1;
-    ask(text);
+    redo = why;
+    held = found && { ...found, until: performance.now() + 3000 };
+    ask(step());
     show();
   }
-  $('shots').append(...Array.from({ length: 6 }, (_, k) => {
-    const slot = document.createElement('button'), mini = document.createElement('div');
-    mini.className = 'mini';
-    mini.append(...Array.from({ length: 9 }, () => document.createElement('u')));
+  // 小圖是同一顆方塊，從相對的兩個角看：拍過的三面有顏色，還沒拍的是灰色
+  const SIDES = [{ spots: Vision.seenFrom([1, 1, 1], 0), pitch: 35 }, { spots: Vision.seenFrom([-1, -1, -1], 2), pitch: 215 }];
+  const slots = SIDES.map((_, k) => {
+    const slot = document.createElement('button');
     slot.type = 'button';
-    slot.append(mini);
-    slot.addEventListener('click', () => { if (shots[k] && count() < 6) again(k, '空出來的那一面'); });
+    slot.append(document.createElement('canvas'));
+    slot.addEventListener('click', () => { if (shots[k] && count() < 2) again(k); });
     return slot;
-  }));
+  });
+  $('shots').append(...slots);
+  function paint(k, pitch = SIDES[k].pitch) {
+    const canvas = slots[k].firstChild, size = canvas.clientWidth, dpr = Math.min(3, devicePixelRatio || 1), ctx = canvas.getContext('2d');
+    fit(canvas, size * dpr, size * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, size, size);
+    Cube.draw(ctx, { cx: size / 2, cy: size / 2, size, state: Cube.SOLVED, color: spot => colors[spot] ?? '#5C6673', view: { yaw: 45, pitch } });
+  }
   function show() {
-    [...$('shots').children].forEach((slot, k) => {
-      const cells = shots[k];
-      slot.setAttribute('aria-label', cells ? `第 ${k + 1} 面，按一下重看` : `第 ${k + 1} 面，還沒看`);
-      slot.setAttribute('aria-disabled', !cells);
-      [...slot.firstChild.children].forEach((cell, i) => (cells ? cell.style.setProperty('--p', `rgb(${cells[i].map(Math.round).join()})`) : cell.style.removeProperty('--p')));
+    colors = [];
+    shots.forEach((shot, k) => shot?.cells.forEach((cell, i) => { if (cell) colors[SIDES[k].spots[i]] = '#' + cell.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''); }));
+    shown = performance.now();
+    slots.forEach((slot, k) => {
+      slot.setAttribute('aria-label', shots[k] ? `第 ${k + 1} 次看到的三面，按一下重看` : `第 ${k + 1} 次，還沒看`);
+      slot.setAttribute('aria-disabled', !shots[k]);
+      paint(k);
     });
+  }
+  // 還差一次的時候，那張小圖從拍過的角翻到還沒拍的角，停一下再來一次
+  function tumble(now) {
+    if (!dialog.open) return;
+    if (count() === 1 && !calm.matches) {
+      const k = shots.indexOf(null), t = Math.min(1, Math.max(0, (now - shown) % 3400 / 1200 - 0.5));
+      paint(k, SIDES[1 - k].pitch + 180 * t * t * (3 - 2 * t));
+    }
+    requestAnimationFrame(tumble);
   }
   // 提示要連續出現幾次才換，不然會一直跳
   function advise(kind) {
     hint = hint.kind === kind ? { kind, times: hint.times + 1 } : { kind, times: 1 };
-    if (hint.times === 4) ask(kind === 'idle' ? `對不到嗎？把${wanted()?.face ?? '一面'}放進框裡，按「拍這一面」` : HINTS[kind] ?? step());
+    if (hint.times === 4) ask(kind === 'idle' ? `對不到嗎？${redo ? redo.sides : '把角'}放在框的中間，按「拍這三面」` : HINTS[kind] ?? step());
   }
 
   // ---------- 看畫面 ----------
@@ -84,94 +101,109 @@ const Scan = (() => {
     eye.drawImage(video, (w - sw) / 2, (h - sh) / 2, sw, sh, 0, 0, small.width, small.height);
     return eye.getImageData(0, 0, small.width, small.height);
   }
-  // 沒找到方塊時，畫面中間的框
-  function guide() {
-    const { width: w, height: h } = small, side = Math.min(w, h) * 0.72 / 3;
-    return { o: [w / 2, h / 2], u: [side, 0], v: [0, side] };
-  }
   const isDark = ({ data }) => { let sum = 0, n = 0; for (let i = 0; i < data.length; i += 404, n++) sum += Math.max(data[i], data[i + 1], data[i + 2]); return sum / n < 40; };
   const middle = list => { list.sort((a, b) => a - b); return list[list.length >> 1]; };
-  // 沒有移動：位置和格距差不到四分之一格
-  const still = (a, b) => ['o', 'u', 'v'].every(k => Math.hypot(a[k][0] - b[k][0], a[k][1] - b[k][1]) <= Math.hypot(...a.u) * 0.25);
+  // 沒有移動：近的那個角和三條邊的另一頭，都差不到四分之一格，看到的也是同一個角
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), cellOf = ({ ends }) => Math.max(...ends.map(end => far(end, ends[0]))) / 3;
+  const still = (a, b) => a.ends.every((end, i) => far(end, b.ends[i]) < cellOf(a) / 4) && Vision.repeats(a, b).length > 1;
 
   function glance() {
-    const image = grab(), look = Vision.look(image), now = performance.now();
-    found = look?.cells ? look : null;
-    if (!look || look.hint) {
+    const image = grab(), look = Vision.look(image, found), now = performance.now(), other = shots.find(Boolean);
+    found = look?.at ? { ...look, ends: [[0, 0, 0], [3, 0, 0], [0, 3, 0], [0, 0, 3]].map(look.at) } : null;
+    seen = found && other ? Vision.repeats(other, found) : [];
+    // 還是拍過的那三面：等你翻過來，不用一直唸
+    if (seen.length === 3) { track = null; since = now; advise(''); return; }
+    // 有幾格被手指擋住，先請你移開；一直停著不動，就是只能這樣拿，擋住的那幾格讓 vision.js 去推
+    const rough = look?.hint === 'part' && found.clear.filter(Boolean).length > 19;
+    if (!look || look.hint && !rough) {
       track = null;
-      advise(look?.hint ?? (isDark(image) ? 'dark' : now - since > 7000 ? 'idle' : ''));
+      const long = now - since > 7000;
+      advise(look ? look.hint === 'part' && long ? 'stuck' : look.hint : isDark(image) ? 'dark' : long ? 'idle' : '');
       return;
     }
-    const seen = shots.findIndex(cells => cells && Vision.same(cells, found.cells));
-    if (seen >= 0) { track = null; since = now; advise(seen === last || wanted() ? '' : 'seen'); return; }
-    // 剛請人重看，那一面還停在原處：留時間看說明、換角度，不要馬上又拍到一樣的
-    if (held && now < held.until && still(found, held) && Vision.same(found.cells, held.cells)) { advise(''); return; }
+    if (seen.length) { track = null; since = now; advise(redo ? '' : 'seen' + seen.length); return; }
+    if (held && now < held.until && Vision.repeats(held, found).length > 1) { advise(''); return; }
     held = null;
-    // 停住不動、九格都沒變，連看幾次才拍；每格取這幾次的中間值
+    // 停住不動，連看幾次才拍；每格取這幾次的中間值，多半看得清楚才算清楚
     const stays = track && still(found, track);
-    track = { ...found, list: stays && Vision.same(track.cells, found.cells) ? [...track.list, found.cells] : [found.cells], start: stays ? track.start : now };
-    if (track.list.length < 4 || now - track.start < 350) advise('still');
-    else keep(found.cells.map((_, i) => [0, 1, 2].map(c => middle(track.list.map(cells => cells[i][c])))));
+    track = { ...found, list: stays ? [...track.list, found] : [found], start: stays ? track.start : now };
+    if (track.list.length < 4 || now - track.start < (rough ? 1500 : 350)) { advise(look.hint || 'still'); return; }
+    keep({
+      cells: found.cells.map((_, i) => [0, 1, 2].map(c => middle(track.list.map(({ cells }) => cells[i][c])))),
+      clear: found.clear.map((_, i) => track.list.filter(({ clear }) => clear[i]).length * 2 > track.list.length),
+    });
   }
-  function keep(cells) {
+  function keep(shot) {
     last = shots.indexOf(null);
-    shots[last] = cells;
-    redo[last] = track = null;
+    shots[last] = shot;
+    redo = track = held = null;
     hint = { kind: '', times: 9 };
     since = performance.now();
     ask(step());
     show();
     navigator.vibrate?.(60);
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) marks.animate([{ background: 'rgb(255 255 255 / .6)' }, { background: 'transparent' }], 300);
-    if (count() === 6) finish();
+    if (!calm.matches) marks.animate([{ background: 'rgb(255 255 255 / .6)' }, { background: 'transparent' }], 300);
+    if (count() === 2) finish();
   }
 
-  // 找到就把格線和看到的顏色畫在方塊上，沒找到就畫框。左右相反由 CSS 處理，這裡都用沒翻過的座標
+  // 找到就把格線和看到的顏色畫在方塊上，沒看清楚的格子只畫圈，拍過的那幾面打勾；沒找到就畫框。左右相反由 CSS 處理，這裡都用沒翻過的座標
   function draw() {
     const { clientWidth: w, clientHeight: h } = marks, dpr = Math.min(3, devicePixelRatio || 1), k = w / small.width;
+    const at = found?.at ?? Vision.guide(small.width, small.height), { on } = Vision, [main, bad] = ['--ui-main', '--ui-bad'].map(name => getComputedStyle(dialog).getPropertyValue(name));
+    const trace = (...points) => { pen.beginPath(); points.forEach(p => pen.lineTo(...at(p))); };
+    const sides = [0, 1, 2].map(side => [on(side, 0, 0), on(side, 3, 0), on(side, 3, 3), on(side, 0, 3), on(side, 0, 0)]);
     fit(marks, w * dpr, h * dpr);
     pen.setTransform(dpr * k, 0, 0, dpr * k, 0, 0);
     pen.clearRect(0, 0, small.width, small.height + 1);
     pen.globalAlpha = 1;
     pen.lineJoin = pen.lineCap = 'round';
-    const { o, u, v } = found ?? guide(), at = (p, q) => [o[0] + u[0] * p + v[0] * q, o[1] + u[1] * p + v[1] * q];
-    const line = (points, close) => { pen.beginPath(); points.forEach(p => pen.lineTo(...at(...p))); if (close) pen.closePath(); pen.stroke(); };
-    pen.strokeStyle = found && !found.hint ? getComputedStyle(dialog).getPropertyValue('--ui-main') : '#fff';
+    pen.fillStyle = 'rgb(0 0 0 / .55)';
+    if (found) for (const side of seen) { trace(...sides[side]); pen.fill(); }
+    pen.strokeStyle = found && (seen.length === 3 || !found.hint && !seen.length) ? main : '#fff';      // 綠框是可以拍，或這三面拍好了
     pen.lineWidth = (found ? 4 : 2) / k;
-    line([[-1.5, -1.5], [1.5, -1.5], [1.5, 1.5], [-1.5, 1.5]], true);
+    for (const side of sides) { trace(...side); pen.stroke(); }
     if (!found) {
       pen.globalAlpha = 0.45;
-      for (const t of [-0.5, 0.5]) { line([[t, -1.5], [t, 1.5]]); line([[-1.5, t], [1.5, t]]); }
+      for (const side of [0, 1, 2]) for (const t of [1, 2]) { trace(on(side, t, 0), on(side, t, 3)); pen.stroke(); trace(on(side, 0, t), on(side, 3, t)); pen.stroke(); }
       return;
     }
-    pen.strokeStyle = '#fff';
-    pen.lineWidth = 2 / k;
-    found.cells.forEach((cell, i) => {
+    const cell = cellOf(found), way = view.hasAttribute('data-mirror') ? -1 : 1;
+    pen.strokeStyle = main;
+    pen.lineWidth = cell * 0.22;
+    for (const side of seen) {
+      const [x, y] = at(on(side, 1.5, 1.5));
       pen.beginPath();
-      pen.arc(...at(i % 3 - 1, Math.floor(i / 3) - 1), Math.hypot(...u) * 0.17, 0, Math.PI * 2);
-      pen.fillStyle = `rgb(${cell.map(Math.round).join()})`;
-      pen.fill();
+      for (const [a, b] of [[-0.6, 0], [-0.15, 0.45], [0.65, -0.45]]) pen.lineTo(x + a * cell * way, y + b * cell);
       pen.stroke();
+    }
+    Vision.CELLS.forEach(({ k: side, a, b }, i) => {
+      if (!found.cells[i] || seen.includes(side)) return;
+      pen.beginPath();
+      pen.arc(...at(on(side, a, b)), cell * 0.17, 0, Math.PI * 2);
+      pen.fillStyle = `rgb(${found.cells[i].map(Math.round).join()})`;
+      if (found.clear[i]) pen.fill();
+      // 外面多一圈淡淡的黑，白色的格子上也看得到
+      for (const [color, wide] of [['rgb(0 0 0 / .35)', 4], [found.clear[i] ? '#fff' : bad, 2]]) { pen.strokeStyle = color; pen.lineWidth = wide / k; pen.stroke(); }
     });
   }
   async function watch(run) {
     while (run === turn) {
-      if (video.readyState >= 2 && video.videoWidth && count() < 6) { glance(); draw(); }
-      await sleep(80);
+      if (video.readyState >= 2 && video.videoWidth && count() < 2) { glance(); draw(); }
+      await sleep(50);
     }
   }
 
-  // 六面都有了：拼得起來就交回去，拼不起來就請再看一次最不合的那一面；重看兩次還是不行就先填好，圈出不確定的
+  // 六面都有了：拼得起來就交回去，拼不起來就請再看一次最不合的那三面，還是不行就換另外三面；重看兩次都不行就先填好，圈出不確定的
   async function finish() {
-    const run = turn;
-    await sleep(400);                  // 先讓最後一面畫出來，看得到六面都有了
-    if (run !== turn) return;
-    const result = Vision.solve(shots), { worst } = result;
-    if (worst < 0 || retries === 2) { close(); done(result); return; }
+    await sleep(400);                  // 先讓第二次的三面畫出來，看得到六面都有了
+    if (!dialog.open || count() < 2) return;
+    const result = Vision.solve(shots);
+    if (result.worst < 0 || retries === 2) { close(); done(result); return; }
     retries++;
-    held = found && worst === last ? { ...found, until: performance.now() + 3000 } : null;
-    const face = result.twice ? '還沒看過的那一面' : `${Coach.NAME[result.names[worst]]}色中心那一面`;
-    again(worst, face, result.twice ? `有一面看了兩次，換${face}` : `${face}沒看清楚，再給鏡頭看一次`);
+    if (Vision.repeats(...shots).length) { again(last, { sides: '把另外三面', text: '有一面看了兩次，整顆翻過來再看一次' }); return; }
+    blamed = result.worst === blamed ? 1 - blamed : result.worst;
+    const sides = result.names[blamed].map(face => Coach.NAME[face]).join('、') + '那三面';
+    again(blamed, { sides, text: `${sides}沒看清楚，再給鏡頭看一次` });
   }
 
   // ---------- 鏡頭 ----------
@@ -192,7 +224,8 @@ const Scan = (() => {
   async function start() {
     stop();
     const run = turn;
-    found = track = null;
+    found = track = held = null;
+    seen = [];
     hint = { kind: '', times: 9 };
     ask(step());
     trouble('opening');
@@ -217,8 +250,11 @@ const Scan = (() => {
   $('scan-again').addEventListener('click', start);
   $('flip').addEventListener('click', () => { facing = facing === 'user' ? 'environment' : 'user'; start(); });
   $('snap').addEventListener('click', () => {
-    if (view.dataset.state !== 'live' || !video.videoWidth || count() === 6) return;
-    keep(found?.cells ?? Vision.read(grab(), guide()));
+    if (view.dataset.state !== 'live' || !video.videoWidth || count() === 2) return;
+    if (seen.length === 3) { ask('這三面看過了，整顆翻過來看另外三面'); return; }
+    if (found) { keep(found); return; }
+    const image = grab(), cells = Vision.read(image, Vision.guide(image.width, image.height));
+    keep({ cells, clear: cells.map(Boolean) });
   });
 
   // ---------- 開關：關掉、離開、切到背景都要停鏡頭 ----------
@@ -234,15 +270,15 @@ const Scan = (() => {
   // then({ colors, odd })：六面看完時呼叫；中途關掉就不會呼叫
   function open(then) {
     done = then;
-    shots = Array(6).fill(null);
-    redo = [];
-    held = null;
-    last = -1;
+    shots = [null, null];
+    redo = null;
+    last = blamed = -1;
     retries = 0;
-    show();
     theme = root.dataset.theme;
     root.dataset.theme = 'dark';       // 螢幕暗一點，方塊上比較不會有反光
     dialog.showModal();
+    show();
+    requestAnimationFrame(tumble);
     start();
   }
   return { open };

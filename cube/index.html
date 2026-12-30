@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
 <script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
-<link rel="stylesheet" href="style.css?v=504d3f3f583bb244">
+<link rel="stylesheet" href="style.css?v=f3d2dd1cfef62181">
 </head>
 <body data-mode="learn" data-stage="0">
 <svg style="display:none">
@@ -57,7 +57,7 @@
       <div><h2 id="name"></h2><span id="kind"></span></div>
       <span id="count"></span>
       <a id="video" target="_blank" rel="noopener" title="看影片裡的這一段"><svg><use href="#i-video"/></svg><span></span></a>
-      <button class="key" id="scan-open" title="把六面給鏡頭看，自動填好顏色"><svg><use href="#i-lens"/></svg>用鏡頭看</button>
+      <button class="key" id="scan-open" title="給鏡頭看兩次，自動填好顏色"><svg><use href="#i-lens"/></svg>用鏡頭看</button>
     </div>
     <button id="peek" title="換到這一邊看"></button>
     <div id="foot">
@@ -70,10 +70,10 @@
   <div id="bar" role="group" aria-label="播放">
     <button class="key" id="again" title="從頭看" aria-label="從頭看"><svg><use href="#i-again"/></svg></button>
     <button class="key" id="prev" title="上一步" aria-label="上一步"><svg><use href="#i-prev"/></svg></button>
-    <button class="key main" id="play"><svg><use href="#i-play"/></svg></button>
+    <button class="key" id="differ" title="改成你手上的樣子，重新帶你解">不一樣</button>
+    <button class="key main" id="play"><svg><use href="#i-play"/></svg><span></span></button>
     <button class="key" id="next" title="下一步" aria-label="下一步"><svg><use href="#i-next"/></svg><span>下一步</span></button>
     <button class="key" id="speed" title="換播放速度"></button>
-    <button class="key" id="differ" title="改成你手上的樣子，重新帶你解">不一樣</button>
     <button class="key main" id="onward"></button>
   </div>
   <div id="paints" role="group" aria-label="顏色"></div>
@@ -94,16 +94,16 @@
   </div>
   <div class="sheet">
     <p id="ask" role="status"></p>
-    <div id="shots" role="group" aria-label="看過的面"></div>
-    <div class="row"><button class="ui-btn" id="flip" type="button">換後鏡頭</button><button class="ui-btn" id="snap" type="button">拍這一面</button></div>
+    <div id="shots" role="group" aria-label="看過的三面"></div>
+    <div class="row"><button class="ui-btn" id="flip" type="button">換後鏡頭</button><button class="ui-btn" id="snap" type="button">拍這三面</button></div>
   </div>
 </dialog>
 
-<script defer src="lessons.js?v=504d3f3f583bb244"></script>
-<script defer src="cube.js?v=504d3f3f583bb244"></script>
-<script defer src="coach.js?v=504d3f3f583bb244"></script>
-<script defer src="vision.js?v=504d3f3f583bb244"></script>
-<script defer src="scan.js?v=504d3f3f583bb244"></script>
-<script defer src="app.js?v=504d3f3f583bb244"></script>
+<script defer src="lessons.js?v=f3d2dd1cfef62181"></script>
+<script defer src="cube.js?v=f3d2dd1cfef62181"></script>
+<script defer src="coach.js?v=f3d2dd1cfef62181"></script>
+<script defer src="vision.js?v=f3d2dd1cfef62181"></script>
+<script defer src="scan.js?v=f3d2dd1cfef62181"></script>
+<script defer src="app.js?v=f3d2dd1cfef62181"></script>
 </body>
 </html>

@@ -116,8 +116,14 @@
 
   // ---------- 播放 ----------
 
+  // 帶解一路播完要兩三分鐘，播的時候請手機不要自己關螢幕
+  let awake = null;
+  function stay(on) {
+    if (on) awake ??= navigator.wakeLock?.request('screen').catch(() => null);
+    else { awake?.then(lock => lock?.release()); awake = null; }
+  }
   function settle() { if (spin) { pos = spin.to; spin = null; } }
-  function pause() { playing = false; clearTimeout(timer); }
+  function pause() { playing = false; clearTimeout(timer); stay(false); }
   function turnTo(to, then) {
     settle();
     const token = moves[Math.min(pos, to)], pace = SPEEDS[speed[mode]];
@@ -126,20 +132,25 @@
     refresh();
     wake();
   }
+  // 帶解分成好幾段，一路播完就是一段接一段
+  const following = () => (mode === 'solve' ? neighbour() : undefined);
   // 先亮箭頭，等一下再轉；換到下一組口訣、或有提示時多停一會
   function beat(wait) {
     clearTimeout(timer);
+    const pace = SPEEDS[speed[mode]].wait, next = following();
+    if (pos === moves.length && next) { timer = setTimeout(() => { open(next, true); play(pace * 2.2); }, pace * 1.5); return; }     // 新的一段先看完說明再轉
     if (pos === moves.length) { pause(); refresh(); return; }
     const linger = item.marks[pos] ? 2.5 : pos && groupOf(pos) !== groupOf(pos - 1) ? 1.5 : 1;
-    timer = setTimeout(() => turnTo(pos + 1, () => playing && beat()), wait ?? SPEEDS[speed[mode]].wait * linger);
+    timer = setTimeout(() => turnTo(pos + 1, () => playing && beat()), wait ?? pace * linger);
   }
-  function play() {
+  function play(wait = 180) {
     settle();
-    if (pos === moves.length) pos = 0;
+    if (pos === moves.length) { const next = following(); if (next) open(next, true); else pos = 0; }
     playing = true;
+    stay(true);
     follow();
     refresh();
-    beat(180);
+    beat(wait);
   }
   const groupOf = i => { let k = 0; while (i >= item.chunks[k].moves.length) i -= item.chunks[k++].moves.length; return k; };
 
@@ -231,7 +242,7 @@
     const n = moves.length, doing = spin ? Math.min(spin.from, spin.to) : pos, end = !spin && pos === n, turning = item.turn !== undefined;
     tell(turning || (!spin && !pos) ? item.look
       : !end ? `第 ${doing + 1} 步：${DATA.words[moves[doing].replace("2'", '2')]}`
-        : mode === 'solve' && neighbour() ? `${item.done.replace('！', '')}！和你的方塊一樣嗎？` : item.done);
+        : following() && !playing ? `${item.done.replace('！', '')}！和你的方塊一樣嗎？` : item.done);
     [...$('chips').querySelectorAll('.chip')].forEach((chip, i) => {
       const now = turning ? i === item.turn : i === doing;
       chip.classList.toggle('past', !turning && i < doing);
@@ -239,9 +250,12 @@
     });
     $('mark').hidden = !!spin || !item.marks[pos];
     $('mark').lastElementChild.textContent = item.marks[pos] ?? '';
-    $('bar').toggleAttribute('data-end', end && !turning);
+    // 帶解：停著的時候選「一路播完」或「下一步」，播的時候留「暫停」；第一段「拿好」沒有步驟，直接選要怎麼看
+    $('bar').toggleAttribute('data-end', end && !turning && !playing);
+    $('bar').toggleAttribute('data-playing', playing);
+    $('bar').toggleAttribute('data-hold', !n);
     $('play').firstElementChild.firstElementChild.setAttribute('href', playing ? '#i-pause' : '#i-play');
-    $('play').title = playing ? '暫停' : '播放';
+    $('play').title = $('play').lastElementChild.textContent = playing ? '暫停' : mode === 'solve' ? '一路播完' : '播放';
     $('play').setAttribute('aria-label', $('play').title);
     $('speed').textContent = SPEEDS[speed[mode]].name;
     $('speed').setAttribute('aria-label', `播放速度：${SPEEDS[speed[mode]].name}`);
@@ -249,7 +263,7 @@
     if (end) {
       const next = neighbour();
       $('differ').hidden = mode === 'learn' || !next;
-      $('onward').textContent = mode === 'learn' ? (next ? `下一個：${next.name}` : '換解我的方塊') : next ? '一樣，下一段' : '再解一顆';
+      $('onward').textContent = mode === 'learn' ? (next ? `下一個：${next.name}` : '換解我的方塊') : !n ? '一步一步' : next ? '一樣，下一段' : '再解一顆';
     }
     $('reset').hidden = !free;
     canvas.setAttribute('aria-label', `${item.name}，${n ? `${n} 步裡的第 ${Math.min(doing + 1, n)} 步` : '說明'}`);
