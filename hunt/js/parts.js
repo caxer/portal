@@ -1,6 +1,6 @@
 /* 遊戲自己加的東西共用的零件：木板、旋轉體、材質、接觸陰影、點到了沒。 */
-import * as T from '../lib/three.module.min.js?v=5c7e3c9307811666';
-import { MODES } from '../view.js?v=5c7e3c9307811666';
+import * as T from '../lib/three.module.min.js?v=015f44e6cf60b1d2';
+import { MODES } from '../view.js?v=015f44e6cf60b1d2';
 
 export const SIZE = .09, pub = id => /living|dining|entry/.test(id) ? 'pub' : id;
 

@@ -1,5 +1,5 @@
 /* 畫面：讀模型和烘好的光、依時段調光、每間各自的反射、鏡子、曝光和色調。長度單位公尺。 */
-import * as T from './lib/three.module.min.js?v=5c7e3c9307811666';
+import * as T from './lib/three.module.min.js?v=015f44e6cf60b1d2';
 
 /* w：四層光（白天天光、傍晚天光、主燈、情境燈）各要多亮；key 是畫面平均要多亮，lim 是曝光範圍，wb 是把燈光的黃拉回多少 */
 export const MODES = {
@@ -121,7 +121,7 @@ export async function createView(canvas, { onLoad = () => { }, lite = false } = 
   const aniso = Math.min(lite ? 4 : 8, gl.capabilities.getMaxAnisotropy());
 
   /* ── 讀檔 ── */
-  const D = (await import('./scene.js?v=5c7e3c9307811666')).default, total = D.total; let got = 0; const tick = n => { got += n; onLoad(Math.min(1, got / total)); };
+  const D = (await import('./scene.js?v=015f44e6cf60b1d2')).default, total = D.total; let got = 0; const tick = n => { got += n; onLoad(Math.min(1, got / total)); };
   /* 手機用一半大小的圖；上傳到顯示卡後就放掉記憶體裡那份，所以畫面遺失時直接重新載入 */
   const paint = async (url, flip = true, half = lite) => { let b = await picture(url, tick, flip); if (half) { const a = b; b = await createImageBitmap(a, { resizeWidth: a.width >> 1, resizeHeight: a.height >> 1, resizeQuality: 'medium', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); a.close(); } const t = new T.Texture(b); t.onUpdate = () => { t.onUpdate = null; b.close(); }; t.needsUpdate = true; return t; };
   canvas.addEventListener('webglcontextlost', () => location.reload());

@@ -1,6 +1,6 @@
 /* 介面：開始、倒數、計時、找到、結果。畫面和走動是從展示間複製來的 ../view.js、../walk.js。 */
-import { COUNT, EYES, START, clock, createBody, createRound, draw, readRecords, saveRecord } from './game.js?v=5c7e3c9307811666';
-import { SPOTS } from './spots.js?v=5c7e3c9307811666';
+import { COUNT, EYES, START, clock, createBody, createRound, draw, readRecords, saveRecord } from './game.js?v=015f44e6cf60b1d2';
+import { SPOTS } from './spots.js?v=015f44e6cf60b1d2';
 
 const $ = id => document.getElementById(id), canvas = $('view'), still = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches, lite = touch || (navigator.deviceMemory ?? 8) < 4;
 const body = createBody(still);
@@ -18,7 +18,7 @@ const toast = (text, ms = 2200) => { clearTimeout(toastT); $('toast').textConten
 /* ── 載入：按下開始才抓，第二局起不用再等 ── */
 let loading = null;
 const load = () => loading ??= (async () => {
-  const [{ createView }, { createWalk }, { createCubes }, { createProps }, { createParts }] = await Promise.all([import('../view.js?v=5c7e3c9307811666'), import('../walk.js?v=5c7e3c9307811666'), import('./cubes.js?v=5c7e3c9307811666'), import('./props.js?v=5c7e3c9307811666'), import('./parts.js?v=5c7e3c9307811666')]);
+  const [{ createView }, { createWalk }, { createCubes }, { createProps }, { createParts }] = await Promise.all([import('../view.js?v=015f44e6cf60b1d2'), import('../walk.js?v=015f44e6cf60b1d2'), import('./cubes.js?v=015f44e6cf60b1d2'), import('./props.js?v=015f44e6cf60b1d2'), import('./parts.js?v=015f44e6cf60b1d2')]);
   view = await createView(canvas, { lite, onLoad: p => { if ($('load').hidden) return; $('load').firstElementChild.style.transform = `scaleX(${p})`; $('load').setAttribute('aria-valuenow', Math.round(p * 100)); $('note').textContent = p < 1 ? `載入中 ${Math.round(p * 100)}%` : '準備光線'; } });
   /* 點方塊要比點地板先處理：這兩個 pointer 事件掛在 walk 前面，點到了就不走過去。滑鼠只拿和推，點地板也不走 */
   let down = null, caught = false;

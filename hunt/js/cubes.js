@@ -1,6 +1,6 @@
 /* 藏在家裡的魔術方塊：模型、放進房間、點有沒有點到、找到時跳起來消失。 */
-import * as T from '../lib/three.module.min.js?v=5c7e3c9307811666';
-import { SIZE, pub } from './parts.js?v=5c7e3c9307811666';
+import * as T from '../lib/three.module.min.js?v=015f44e6cf60b1d2';
+import { SIZE, pub } from './parts.js?v=015f44e6cf60b1d2';
 
 const COLORS = ['#f4f4ef', '#f7cf1d', '#1f9d4c', '#1f5fc4', '#d4282c', '#f07a1a'];
 
