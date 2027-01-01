@@ -12,13 +12,13 @@
 <meta name="claude:search" content="在 3D 的家裡走動，蹲下看家具底下、跳起來看牆上的木盒、打開小櫃、推倒罩子，找出藏起來的 10 個魔術方塊。記錄每個找到的時間和總時間，每局位置都不同，紀錄只存在這台裝置。">
 <link rel="icon" href="../icon-192.png">
 <link rel="stylesheet" href="../shared/app.css?v=fdaa07ec34c3de76">
-<link rel="stylesheet" href="style.css?v=015f44e6cf60b1d2">
+<link rel="stylesheet" href="style.css?v=4cdd06019012c052">
 <script defer src="../shared/app.js?v=fdaa07ec34c3de76"></script>
-<script src="js/fail.js?v=015f44e6cf60b1d2"></script>
-<script type="module" src="js/app.js?v=015f44e6cf60b1d2"></script>
-<link rel="modulepreload" href="js/app.js?v=015f44e6cf60b1d2">
-<link rel="modulepreload" href="js/game.js?v=015f44e6cf60b1d2">
-<link rel="modulepreload" href="js/spots.js?v=015f44e6cf60b1d2">
+<script src="js/fail.js?v=4cdd06019012c052"></script>
+<script type="module" src="js/app.js?v=4cdd06019012c052"></script>
+<link rel="modulepreload" href="js/app.js?v=4cdd06019012c052">
+<link rel="modulepreload" href="js/game.js?v=4cdd06019012c052">
+<link rel="modulepreload" href="js/spots.js?v=4cdd06019012c052">
 </head>
 <body>
 <header class="ui-bar">
@@ -28,7 +28,7 @@
   <button class="ui-btn" id="restart" type="button" title="放棄這一局，重新藏 10 個" hidden>重來</button>
 </header>
 <main id="stage">
-  <canvas id="view" tabindex="-1" role="application" aria-label="3D 的家。WASD 或方向鍵走路，拖曳轉頭，點到魔術方塊就算找到"></canvas>
+  <canvas id="view" tabindex="-1" role="application" aria-label="3D 的家。WASD 或方向鍵走路，滑鼠轉頭，C 蹲下，空白鍵跳，點到魔術方塊就算找到"></canvas>
   <div id="hud" hidden>
     <p id="score"><b id="count"></b><span id="time" role="timer"></span></p>
     <div id="map"><svg id="plan" viewBox="-8 -8 874 1290" role="group" aria-label="平面圖"></svg></div>
@@ -37,6 +37,7 @@
       <button class="ui-btn" id="jump" type="button" title="跳起來看高處"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h14M12 15V5m-5 5 5-5 5 5"/></svg>跳起來</button>
     </div>
     <p id="ready" aria-live="assertive"></p>
+    <i id="aim" aria-hidden="true"></i>
   </div>
   <p id="toast" role="status"></p>
   <div id="card">

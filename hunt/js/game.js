@@ -36,6 +36,12 @@ export function createBody(still = false) {
   };
 }
 
+/** 滑鼠轉頭，dx、dy 是滑鼠移動幾個像素：往右移往右看，往上移往上看，抬頭低頭有極限。Windows 的 Chrome 偶爾會多送一次幾百像素的假移動，比前一次大太多就不算，畫面才不會突然甩開 */
+export function createLook(turn = .0022) {
+  let pace = 0;
+  return (me, dx, dy) => { const size = Math.hypot(dx, dy), fake = size > 300 && size > pace * 6; pace = size; if (fake) return; me.yaw += dx * turn; me.pitch = Math.max(-1.2, Math.min(1.1, me.pitch - dy * turn)); };
+}
+
 /** 一局。時間都用毫秒，now 由外面給；離開畫面時 pause，回來 resume，中間不算 */
 export function createRound(now) {
   let from = now, held = null; const finds = [], elapsed = t => (held ?? t) - from;

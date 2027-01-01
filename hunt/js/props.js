@@ -1,7 +1,7 @@
 /* 遊戲加進家裡的東西：牆上的木盒、可以開門的小櫃、可以推倒的罩子。每局都全部在，裡面不一定有方塊。 */
-import * as T from '../lib/three.module.min.js?v=015f44e6cf60b1d2';
-import { BOX, COVER, CUPBOARD } from './game.js?v=015f44e6cf60b1d2';
-import { SIZE, boards, lathe, pub } from './parts.js?v=015f44e6cf60b1d2';
+import * as T from '../lib/three.module.min.js?v=4cdd06019012c052';
+import { BOX, COVER, CUPBOARD } from './game.js?v=4cdd06019012c052';
+import { SIZE, boards, lathe, pub } from './parts.js?v=4cdd06019012c052';
 
 const REACH = 2.5, OPEN = 1.9, { r: R, h: H } = COVER;
 /* 罩子的樣子：倒扣的花盆、圓盒。輪廓、倒下後躺平的角度 */

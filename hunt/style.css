@@ -31,6 +31,9 @@ canvas:focus-visible { outline: 3px solid var(--ui-main); outline-offset: -3px }
 #moves [aria-pressed=true] { background: var(--ui-main); color: var(--ui-on-main) }
 @media not (pointer: coarse) { #moves { display: none } }
 #ready { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font: 400 120px/1 var(--ui-title); color: #fff; text-shadow: 0 2px 24px #000a }
+/* 準星：游標鎖住時在正中央，倒數時不蓋住數字 */
+#aim { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #000a; display: none }
+.aim #ready:empty + #aim { display: block }
 #toast { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); translate: -50%; margin: 0; padding: 10px 18px; border-radius: var(--ui-radius); background: var(--ui-bg); width: max-content; max-width: calc(100% - 24px); text-align: center; opacity: 0; transition: opacity .3s; pointer-events: none }
 #toast.on { opacity: 1 }
 
